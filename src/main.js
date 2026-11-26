@@ -18,6 +18,10 @@ import { AI_PROFILES, AiDriver } from './ai.js';
 import { CarLocator } from './locator.js';
 import { Atmosphere, decorateCar } from './atmosphere.js';
 import { CockpitTV } from './cockpit.js';
+import { CornerPreview } from './corner.js';
+import { mountIntro } from './intro.js';
+import { mountAmenities } from './amenities.js';
+const amenities = mountAmenities(); // the amenities screen, opened from the title with A
 import { CAR_MODELS, CAR_KEYS, GaragePreview, loadKenneyModels } from './cars.js';
 import { Monsters } from './monsters.js';
 import { sampleTrack, safeRect, boxCentre, bestYaw, fitView } from './framing.js';
@@ -94,10 +98,12 @@ spectator.flyTo = (i) => {
 let cockpitOn = false;
 const tvRow = document.createElement('div');
 tvRow.id = 'cockpit-tvs';
-Object.assign(tvRow.style, { position: 'fixed', left: '12px', bottom: '12px', zIndex: '7', display: 'none', gap: '8px', pointerEvents: 'none' });
+Object.assign(tvRow.style, { position: 'fixed', right: '12px', top: '222px', left: 'auto', bottom: 'auto', zIndex: '7', display: 'none', flexDirection: 'column', gap: '8px', pointerEvents: 'none' });
 document.body.appendChild(tvRow);
 const tvPlayer = new CockpitTV('YOU', '#ff8b82', tvRow);
 const tvRival = new CockpitTV('RIVAL', '#9b5cff', tvRow);
+const cornerPreview = new CornerPreview(); // next-corner picture under the top third
+let cornerAcc = 0;
 let tvAcc = 0;
 
 const CAR_SCALE = 0.77; // cars at 77% of their model size (10 % bigger than 70 %); the physics still runs on the track
@@ -146,6 +152,13 @@ hud.showOverlay();
 hud.canvas.style.display = 'none'; // the title screen comes first
 
 const audio = new SlotAudio();
+let introWaiting = true; // the opening: the title stays still until the first click
+mountIntro(() => {
+  introWaiting = false;
+  audio.ensure(); // the click is the gesture browsers need before sound
+  audio.setMusic(true);
+  startPreview(); // the track starts moving as the music starts
+});
 const locator = new CarLocator(scene); // the yellow "this is your car" arrow
 let locateManual = false; // asked for with I or the locate button: shown even in the chase view
 let lastRaceState = '';
@@ -160,7 +173,8 @@ scene.add(shieldRing);
 const shieldHud = document.createElement('div');
 shieldHud.id = 'shield-hud';
 Object.assign(shieldHud.style, { position: 'fixed', left: '12px', bottom: '58px', zIndex: '8', display: 'none', font: '700 11px monospace',
-  color: '#e8e2f5', background: 'rgba(5,6,10,0.6)', padding: '4px 8px', borderRadius: '6px', pointerEvents: 'none', letterSpacing: '.08em' });
+  color: '#e8e2f5', background: 'rgba(5,6,10,0.6)', padding: '6px 12px', borderRadius: '8px', pointerEvents: 'none', letterSpacing: '.08em',
+  border: '2px solid #ffffff', minHeight: '45px', boxSizing: 'border-box', display: 'none', alignItems: 'center' });
 shieldHud.innerHTML = 'SHIFT <span class="num" style="font:700 24px monospace;color:#f4f6ff;margin:0 8px;vertical-align:middle"></span><span class="pips" style="color:#b48cff"></span>';
 document.body.appendChild(shieldHud);
 // On a phone the SHIFT counter is a button: a tap uses a shield (the other thumb keeps the throttle).
@@ -171,6 +185,17 @@ shieldHud.addEventListener('click', () => {
   if (phase === 'race') useShield();
 });
 shieldHud.addEventListener('pointerup', (e) => e.stopPropagation()); // a tap here must not release the throttle
+// Hazard warning: a blinking yellow triangle in the top third of the screen when a hazard is about to hit and a Shift
+// charge is ready. Transparent, no background.
+const hazardWarn = document.createElement('div');
+hazardWarn.id = 'hazard-warn';
+hazardWarn.setAttribute('aria-hidden', 'true');
+Object.assign(hazardWarn.style, { position: 'fixed', left: '50%', top: '14vh', transform: 'translateX(-50%)', zIndex: '8',
+  display: 'none', pointerEvents: 'none', width: '76px', height: '66px' });
+hazardWarn.innerHTML = '<svg viewBox="0 0 76 66" width="76" height="66">'
+  + '<path d="M38 5 L71 61 L5 61 Z" fill="none" stroke="#ffd400" stroke-width="6" stroke-linejoin="round"/>'
+  + '<text x="38" y="52" text-anchor="middle" font-family="monospace" font-weight="700" font-size="40" fill="#ffd400">!</text></svg>';
+document.body.appendChild(hazardWarn);
 atmos.audio = audio; // the haunted storm rolls thunder after each lightning bolt
 // Earthquake shake strength: much gentler for players who ask the system for reduced motion.
 const QUAKE_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
@@ -641,6 +666,9 @@ const race = new RaceController({
   onDerail: (who, car) => {
     audio.impact(0.6);
     sparks.emit(car.position, 14, 1);
+    sparks.blood(car.position, 26); // red splash where the car left the slot
+    if (who === 'player') audio.playClip('scream-male-short.mp3', 0.9); // the player's own cry: loud
+    else audio.playClip('scream-male-short.mp3', 0.3); // the opponent's cry: quieter, so the player's stands out
   },
   onLapDone: (who) => {
     if (who === 'player') player.shieldCharges = SHIELD_CHARGES; // a new lap refills the Shift immunities
@@ -748,6 +776,9 @@ function toast(msg) {
 function finishRace(result, winnerIndex) {
   pendingResult = { result, winnerIndex };
   replayWait = REPLAY_DELAY;
+  audio.playClip('crowd-cheer.mp3', 0.8); // the crowd cheers as the chequered flag falls
+  if (winnerIndex === (online.role === 'guest' ? 1 : 0)) audio.playClip('car-horn-win.mp3', 0.9); // your win: a horn
+  audio.startMusicAt(20); // the soundtrack comes in from second 20 and plays on through the replay
 }
 const REPLAY_DELAY = 2.6; // s between the finish and the replay: the chequered flag is up meanwhile
 
@@ -972,6 +1003,7 @@ function enterMenu(notify = true) {
   phase = 'menu';
   if (camMode !== DEFAULT_CAM) setCamMode(DEFAULT_CAM, false);
   setupBar.show(false);
+  audio.music.currentTime = 0; // the title soundtrack starts from the beginning on every return to the menu
   audio.setMusic(true);
   title.show(true);
   dock.show(false);
@@ -990,6 +1022,7 @@ function startRace() {
   player.shield = 0;
   player.shieldCharges = SHIELD_CHARGES;
   stopReplay();
+  audio.setMusic(false); // a race is on: the soundtrack stops, whichever button started it
   recorder.clear();
   race.start();
 }
@@ -1154,7 +1187,7 @@ function useShield() {
   player.shieldCharges--;
   shieldHud.querySelector('.num').textContent = String(player.shieldCharges); // show the new count at once
   sparks.emit(player.position, 10, 0.8);
-  audio.whoosh(); // the short weez
+  audio.shiftTicks(); // the "ti ti ti ti" of the Shift shield
 
 }
 /** I key / locate button: show the arrow over your car for 3 s, or hide it if it is showing. */
@@ -1198,10 +1231,10 @@ function placeChrome() {
   // Phones: the start lights and the flag go under the HUD band; elsewhere at the top centre.
   const hb = hud.canvas.getBoundingClientRect();
   signals.setTop(compact && hb.height > 0 ? hb.bottom + 10 : 18);
-  // Cockpit TVs: bottom-left on wide screens, stacked under the HUD band on phones (the dock owns the bottom right).
+  // Cockpit TVs: stacked on the right, directly under the speed panel on wide screens; on phones they stay under the HUD band.
   Object.assign(tvRow.style, compact
-    ? { left: '8px', bottom: 'auto', top: wide ? '96px' : '112px', flexDirection: 'column' }
-    : { left: '12px', bottom: '12px', top: 'auto', flexDirection: 'row' });
+    ? { left: '8px', right: 'auto', bottom: 'auto', top: wide ? '96px' : '112px', flexDirection: 'column' }
+    : { left: 'auto', right: '12px', bottom: 'auto', top: `${Math.round((hb.bottom || 0) + 10)}px`, flexDirection: 'column' });
   Object.assign(trigger.style, compact ? { right: '10px', left: 'auto' } : { left: '12px', right: 'auto' });
   // Phones: the throttle gauge keeps the right thumb. The round buttons (locate above, camera below) move to the bottom
   // left, stacked above the SHIFT counter, so the left thumb can change the view while the right one accelerates.
@@ -1230,6 +1263,8 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'BracketRight') cycleQueued = 1;
   else if (e.code === 'BracketLeft') cycleQueued = -1;
+  else if (e.code === 'KeyA' && phase === 'menu') (amenities.isOpen() ? amenities.close() : amenities.open()); // the amenities screen
+  else if (e.code === 'Escape' && amenities.isOpen()) amenities.close();
   else if (e.code === 'Enter' && phase === 'menu') beginRace(); // races restart from the results card, not a key
   else if (e.code === 'KeyM') toggleSound();
   else if (e.code === 'KeyC' && previewOn) cyclePreviewCam();
@@ -1355,6 +1390,7 @@ function startReplayNow() {
   if (replay.start(recorder, winnerIndex)) {
     tween = null;
     spectator.cancel();
+    audio.setMusic(true); // the soundtrack plays over the replay
     replayUi.show(true, who);
     hud.canvas.style.display = 'none';
     setReplayChrome(false);
@@ -1469,7 +1505,7 @@ renderer.setAnimationLoop(() => {
     // Title preview: count the seconds the choice has stayed put, then let the car lap on its own.
     if (phase === 'menu' && pendingIndex < 0 && !online.session && !previewSkip && (PREVIEW_AUTO || previewForce)) {
       previewIdle += dt;
-      if (!previewOn && previewIdle >= PREVIEW_IDLE) startPreview();
+      if (!previewOn && !introWaiting && previewIdle >= PREVIEW_IDLE) startPreview();
       if (previewOn && player.state !== 'running') stopPreview(); // never expected (the AI keeps under the limit)
     } else if (previewOn && phase !== 'menu') stopPreview(); // the title preview ends only when leaving the title
     player.update(dt, previewOn ? previewAi.throttle(player, dt) : th.player);
@@ -1579,17 +1615,33 @@ renderer.setAnimationLoop(() => {
     shieldHud.querySelector('.pips').textContent = pips + (shielding ? `  ${player.shield.toFixed(1)} s` : '');
   }
 
-  // Cockpit TVs: race-only, refreshed at 30 Hz to keep the extra renders cheap.
-  const tvOn = cockpitOn && phase === 'race' && !replay.active;
-  tvRow.style.display = tvOn ? 'flex' : 'none';
-  tvPlayer.show(tvOn);
-  tvRival.show(tvOn && race.mode === MODE.VS);
-  if (tvOn) {
+  // Hazard warning: blinks while a hazard telegraphs and a Shift charge is ready (not while the shield is already up).
+  const warnOn = shieldOn && !shielding && player.shieldCharges > 0 && hazards.telegraphing();
+  hazardWarn.style.display = warnOn ? 'block' : 'none';
+  if (warnOn) hazardWarn.style.opacity = Math.floor(now * 4) % 2 ? '1' : '0.15'; // 4 blinks a second
+
+  // Cockpit TVs: the player's own cockpit is always on during a race, under the speed panel. The rival's cockpit
+  // follows the COCKPIT TV selector in the camera menu.
+  const raceLive = phase === 'race' && !replay.active;
+  cornerPreview.show(raceLive);
+  if (raceLive) {
+    cornerAcc = (cornerAcc ?? 0) + dt;
+    if (cornerAcc >= 1 / 10) {
+      cornerAcc = 0;
+      cornerPreview.update(track, player);
+    }
+  }
+  const tvRivalOn = cockpitOn && raceLive && race.mode === MODE.VS;
+  tvRow.style.display = raceLive ? 'flex' : 'none';
+  tvPlayer.show(raceLive);
+  tvRival.show(tvRivalOn);
+  if (raceLive) {
     tvAcc += dt;
     if (tvAcc >= 1 / 30) {
       tvAcc = 0;
+      if (!compactQ.matches) tvRow.style.top = `${Math.round(hud.canvas.getBoundingClientRect().bottom + 10)}px`; // follow the speed panel
       tvPlayer.update(renderer, scene, meCar);
-      if (race.mode === MODE.VS) tvRival.update(renderer, scene, oppCar);
+      if (tvRivalOn) tvRival.update(renderer, scene, oppCar);
     }
   }
 

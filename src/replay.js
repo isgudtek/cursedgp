@@ -11,6 +11,10 @@ const KEEP_SECONDS = 40;
 const MAX_REPLAY = 18; // s: longest replay, the end of the winner's final lap
 const TAIL = 1.4; // s of braking after the line that the replay includes
 
+// Replay follow camera, in the car's frame: a little behind and above the car, looking ahead along the track.
+const REPLAY_FOLLOW_EYE = [0, 0.2, 0.5];
+const REPLAY_FOLLOW_LOOK = [0, 0.02, -0.15];
+
 const _eye = new THREE.Vector3();
 const _at = new THREE.Vector3();
 const _qa = new THREE.Quaternion();
@@ -132,17 +136,17 @@ export class ReplayPlayer {
       _qa.set(ca.q[0], ca.q[1], ca.q[2], ca.q[3]);
       _qb.set(cb.q[0], cb.q[1], cb.q[2], cb.q[3]);
       car.mesh.quaternion.copy(_qa).slerp(_qb, f);
-      car.mesh.visible = k === this.winner ? false : ca.vis; // onboard view: no hood in the way
+      car.mesh.visible = ca.vis; // the winner stays visible: the replay follows it from behind
       if (k === this.winner) speed = ca.v + (cb.v - ca.v) * f;
     });
-    // Cockpit camera on the winner: eye in the cabin, looking along the nose.
+    // Follow camera on the winner: behind and above the car, looking the way the cockpit TV looks.
     const car = cars[this.winner];
     car.mesh.updateMatrixWorld(true);
     rig.position.set(0, 0, 0);
     this.cars = cars;
-    this.camera.position.copy(_eye.set(0, 0.045, -0.01));
+    this.camera.position.copy(_eye.set(...REPLAY_FOLLOW_EYE));
     car.mesh.localToWorld(this.camera.position);
-    _at.set(0, 0.03, -0.5);
+    _at.set(...REPLAY_FOLLOW_LOOK);
     car.mesh.localToWorld(_at);
     this.camera.lookAt(_at);
     return { done: this.t >= this.win.t1, speed };

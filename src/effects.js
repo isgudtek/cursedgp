@@ -48,6 +48,24 @@ export class Sparks {
     }
   }
 
+  /** Red splash from a derailed car: the same pool, dark red droplets that fall back to the table. */
+  blood(p, count) {
+    for (let n = 0; n < count; n++) {
+      const i = this.next;
+      this.next = (this.next + 1) % MAX;
+      this.pos[i * 3] = p.x;
+      this.pos[i * 3 + 1] = p.y + 0.01;
+      this.pos[i * 3 + 2] = p.z;
+      this.vel[i * 3] = (Math.random() - 0.5) * 0.9;
+      this.vel[i * 3 + 1] = 0.3 + Math.random() * 0.7;
+      this.vel[i * 3 + 2] = (Math.random() - 0.5) * 0.9;
+      this.life[i] = 0.35 + Math.random() * 0.35;
+      this.col[i * 3] = 0.72 + Math.random() * 0.2;
+      this.col[i * 3 + 1] = 0.02;
+      this.col[i * 3 + 2] = 0.03;
+    }
+  }
+
   update(dt) {
     for (let i = 0; i < MAX; i++) {
       if (this.life[i] <= 0) continue;

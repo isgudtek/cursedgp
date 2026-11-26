@@ -70,6 +70,12 @@ export class SlotAudio {
   }
 
   /** Soundtrack on (title and menu) or off (during a race). */
+  /** Start the soundtrack at `seconds` into the track, and keep it on. */
+  startMusicAt(seconds) {
+    this.music.currentTime = seconds;
+    this.setMusic(true);
+  }
+
   setMusic(on) {
     this.musicOn = on;
     this._syncMusic();
@@ -493,6 +499,25 @@ export class SlotAudio {
   }
 
   /** Haunted: metallic whoosh as the pendulum blade crosses the track. */
+  /** Shift (haunted): four quick high ticks, "ti ti ti ti", when a player turns the shield on. */
+  shiftTicks() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      const t = t0 + i * 0.09;
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(2200, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.05);
+      osc.connect(g).connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.06);
+    }
+  }
+
   whoosh() {
     if (!this.ctx) return;
     const ctx = this.ctx;
@@ -652,6 +677,17 @@ export class SlotAudio {
     g.cancelScheduledValues(t);
     g.setValueAtTime(strength, t);
     g.exponentialRampToValueAtTime(0.0005, t + 0.035);
+  }
+
+  /**
+   * Play a short recorded clip from public/sfx (CC0, see README credits). A new element per play, so overlapping cries
+   * can both sound. Volume is clamped to 0..1. A blocked play (no user gesture yet) is ignored.
+   */
+  playClip(file, volume = 0.8) {
+    if (this.muted) return; // the sound toggle silences clips too
+    const a = new Audio(`${import.meta.env.BASE_URL}sfx/${file}`);
+    a.volume = Math.max(0, Math.min(1, volume));
+    a.play().catch(() => {});
   }
 
   /** Short plastic bounce / thud when a derailed car hits the table. */

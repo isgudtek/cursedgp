@@ -1,0 +1,11 @@
+Sound credits (all CC0, no attribution required; listed for the record)
+scream-male-short.mp3 | Freesound #547187 "Voice_AdultMale_DeathScream_06.wav" by MrFossy | CC0 | https://freesound.org/people/MrFossy/sounds/547187/
+crowd-cheer.mp3 | Freesound #267249 "BerlinGameScene.com Crowd Cheer 1" by BerlinGameScene | CC0 | https://freesound.org/people/BerlinGameScene/sounds/267249/
+wolf-night-howl.mp3 | Freesound #203342 "Howl of the night" by kiwisarecool | CC0 | https://freesound.org/people/kiwisarecool/sounds/203342/
+wolf-lone-howl.mp3 | Freesound #399184 "wolf1.wav" by genel | CC0 | https://freesound.org/people/genel/sounds/399184/
+wolf-far-howl.mp3 | Freesound #399186 "wolf 2.wav" by genel | CC0 | https://freesound.org/people/genel/sounds/399186/
+dark-laugh.mp3 | Freesound #350679 "Deep Evil Laugh" by DRFX | CC0 | https://freesound.org/people/DRFX/sounds/350679/
+dark-laugh-short.mp3 | derived from Freesound #350679 "Deep Evil Laugh" by DRFX (CC0): pitched down and trimmed to 0.32 s | CC0 | https://freesound.org/people/DRFX/sounds/350679/
+clock-tower-bell.mp3 | Freesound #633208 "Old Church Bell (no noise)" by igroglaz | CC0 | https://freesound.org/people/igroglaz/sounds/633208/
+wolf-*.mp3 | processed: lowpass 1100 Hz to sound distant | derived from the CC0 sources listed above
+car-horn-win.mp3 | Freesound #170243 "Car Horn.wav" by BeatsbyCasper | CC0 | https://freesound.org/people/BeatsbyCasper/sounds/170243/

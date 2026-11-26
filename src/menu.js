@@ -151,15 +151,15 @@ const STYLE = `
 #title .pv .all { font: 600 9px monospace; letter-spacing: .18em; color: #8f86a8; }
 #title .sec { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 8px; }
 #title .lab { font: 700 9px monospace; letter-spacing: .2em; color: #8f86a8; }
-#title .seg { display: flex; gap: 0; }
-#title .seg button { flex: 1; border-radius: 0; margin-left: -1px; }
+#title .seg { display: flex; gap: 0; width: calc(100% - 3px); }
+#title .seg button { flex: 1; border-radius: 0; margin-left: 0; border-width: 1px; }
 #title .seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
 #title .seg button:last-child { border-radius: 0 8px 8px 0; }
 #title .seg button small { display: block; font-size: 9px; font-weight: 600; color: #a79cc4; letter-spacing: 0; }
 #title .chips { display: flex; gap: 5px; flex-wrap: wrap; }
 #title .chips > * { flex: 1 1 auto; }
-#title .chips .seg { flex: 0 0 auto; }
-#title .chips .seg button { padding: 7px 9px; }
+#title .chips .seg { flex: 0 0 auto; width: auto; }
+#title .chips .seg button { padding: 6px 6px; }
 #title .size { display: flex; align-items: center; gap: 4px; }
 #title .size button { width: 30px; flex: 0 0 30px; padding: 0; font-size: 14px; }
 #title .size span { flex: 1; text-align: center; font: 700 11px monospace; color: #c9bfe0; }
@@ -427,7 +427,10 @@ export function mountTitle(actions, drawPreview, circuits, garage) {
       grid.querySelectorAll('button').forEach((b) => b.classList.toggle('on', Number(b.dataset.index) === s.index));
       const play = s.online ? 'online' : s.mode === 'TT' ? 'solo' : 'ai';
       for (const b of groupButtons('play')) b.classList.toggle('on', b.dataset.value === play);
-      q('.rival-sec').style.display = play === 'ai' ? '' : 'none'; // the rival only exists against the AI
+      // The rival row keeps its space when hidden, so the circuit box keeps the same height in every play mode.
+      const rivalRow = q('.rival-sec');
+      rivalRow.style.visibility = play === 'ai' ? 'visible' : 'hidden';
+      rivalRow.style.pointerEvents = play === 'ai' ? '' : 'none'; // the rival only exists against the AI
       for (const b of groupButtons('rival')) {
         b.classList.toggle('on', b.dataset.value === s.rivalKey);
         b.disabled = !s.rivalsEnabled || s.busy;

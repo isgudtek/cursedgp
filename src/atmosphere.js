@@ -14,19 +14,19 @@ const PALETTE = {
   night: { bg: 0x243047, fog: 0.05, moon: 0xbcc8ff, moonI: 2.6, hemiSky: 0x7f93bf, hemiGround: 0x22202a, hemiI: 1.9, floor: 0xffffff, rim: 1 },
   day: { bg: 0xb4d6ee, fog: 0.02, moon: 0xfff6e6, moonI: 3.4, hemiSky: 0xeef5ff, hemiGround: 0xa89c84, hemiI: 2.6, floor: 0xffffff, rim: 0.2 },
   // Haunted: teal moonlight through smoke, like a horror-film churchyard. By day, a cold misty overcast.
-  hauntedNight: { bg: 0x10292a, fog: 0.11, moon: 0xa6eadf, moonI: 2.3, hemiSky: 0x2e6a66, hemiGround: 0x070d0a, hemiI: 1.25, floor: 0xffffff, rim: 1.1 },
-  hauntedDay: { bg: 0x1a2e2c, fog: 0.15, moon: 0xb9d8d2, moonI: 1.2, hemiSky: 0x4a7470, hemiGround: 0x0a0f0c, hemiI: 0.6, floor: 0xbfc7c4, rim: 0.25 },
+  hauntedNight: { bg: 0x161c2c, fog: 0.11, moon: 0xb4c2dc, moonI: 2.3, hemiSky: 0x3d4f72, hemiGround: 0x080a10, hemiI: 1.25, floor: 0xffffff, rim: 1.1 },
+  hauntedDay: { bg: 0x1c2232, fog: 0.15, moon: 0xb9c3d6, moonI: 1.2, hemiSky: 0x4a5878, hemiGround: 0x0a0b10, hemiI: 0.6, floor: 0xbfc4cf, rim: 0.25 },
 };
 
 /** Haunted sky: a teal gradient, brighter at the horizon, with soft smoky clouds. Drawn on the inside of a dome. */
 function hauntedSkyTexture() {
   return canvasTexture(512, (g, S) => {
     const grd = g.createLinearGradient(0, 0, 0, S);
-    grd.addColorStop(0, '#010505');
-    grd.addColorStop(0.45, '#071a19');
-    grd.addColorStop(0.62, '#1a3b39'); // a faint, cold horizon
-    grd.addColorStop(0.72, '#0b2120');
-    grd.addColorStop(1, '#030a09');
+    grd.addColorStop(0, '#05070c');
+    grd.addColorStop(0.45, '#0c1220');
+    grd.addColorStop(0.62, '#1d2a40'); // a faint, cold blue horizon
+    grd.addColorStop(0.72, '#0a1020');
+    grd.addColorStop(1, '#03060b');
     g.fillStyle = grd;
     g.fillRect(0, 0, S, S);
     let seed = 99;
@@ -254,7 +254,7 @@ export function decorateCar(car, color) {
   for (const x of [-0.009, 0.009]) {
     const beam = new THREE.Mesh(
       G.beamCone,
-      new THREE.MeshBasicMaterial({ color: 0xfff0c2, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: 0xe6ecff, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
     );
     beam.position.set(x, 0.0135, -0.091);
     beam.userData.kind = 'beam';
@@ -308,8 +308,8 @@ export class Atmosphere {
     this.sky.renderOrder = -1;
     scene.add(this.sky);
     // A pale moon low in the storm, and the lightning bolt (rebuilt for every strike).
-    this.moonDisc = new THREE.Mesh(new THREE.SphereGeometry(0.9, 24, 12), new THREE.MeshBasicMaterial({ color: 0xbfd9d3, fog: false }));
-    this.moonHalo = sprite(glowTex, 0x7fb3aa, 7, 0.35);
+    this.moonDisc = new THREE.Mesh(new THREE.SphereGeometry(0.9, 24, 12), new THREE.MeshBasicMaterial({ color: 0xc4cedf, fog: false }));
+    this.moonHalo = sprite(glowTex, 0x8c9cc0, 7, 0.35);
     this.moonHalo.material.fog = false;
     this.moonDisc.visible = this.moonHalo.visible = false;
     scene.add(this.moonDisc, this.moonHalo);
@@ -467,12 +467,21 @@ export class Atmosphere {
     if (this.haunted) {
       this.sky.material.map.offset.x = (this.sky.material.map.offset.x + dt * 0.0025) % 1;
       if (this.quakeOn) this.quakeNext -= dt;
+      // Far-off clock tower: one tick every 20 seconds.
+      this.bellNext = (this.bellNext ?? 20) - dt;
+      if (this.bellNext <= 0) {
+        this.bellNext = 20;
+        this.audio?.playClip('clock-tower-bell.mp3', 0.25);
+      }
+
       // Random haunted sounds: a wolf howl or a creak, every 14 to 36 seconds.
       this.sfxNext = (this.sfxNext ?? 6) - dt;
       if (this.sfxNext <= 0) {
         this.sfxNext = 14 + Math.random() * 22;
-        if (Math.random() < 0.6) this.audio?.howl();
-        else this.audio?.creak();
+        if (Math.random() < 0.6) {
+          const howls = ['wolf-howl-cc0.mp3', 'wolf-night-howl.mp3', 'wolf-lone-howl.mp3', 'wolf-far-howl.mp3'];
+          this.audio?.playClip(howls[Math.floor(Math.random() * howls.length)], 0.25); // a different wolf each time
+        } else this.audio?.creak();
       }
       if (this.boltT < 0) {
         this.boltNext -= dt;

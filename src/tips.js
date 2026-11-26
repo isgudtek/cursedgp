@@ -27,6 +27,8 @@ const PIXEL_TIP_CSS = `
 #tip-overlay h1 { margin: 0; display: none; font-family: 'GP Pixel', monospace; font-weight: 400; font-size: 16px; line-height: 1.8; color: #ffd400;
   letter-spacing: 0; text-transform: uppercase; text-shadow: 0 0 6px rgba(255,212,0,0.7), 0 0 18px rgba(255,160,0,0.45), 3px 3px 0 rgba(0,0,0,0.6);
   animation: tip-blink 1.6s steps(1, end) infinite; }
+#tip-overlay h1 .key { display: inline-block; padding: 2px 10px; margin: 0 4px; border: 2px solid #ffffff; border-radius: 8px;
+  background: rgba(5,6,10,0.6); color: #f4f6ff; text-shadow: none; font-family: monospace; font-weight: 700; letter-spacing: .08em; }
 #tip-overlay.tip h1 { display: block; }
 @keyframes tip-blink { 0% { opacity: 1; } 70% { opacity: 1; } 85% { opacity: .35; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #tip-overlay h1 { animation: none; } }
@@ -40,12 +42,27 @@ function tipsFor(haunted) {
   const list = [
     ['PRESS C TO CHANGE CAMERA'],
     ['TIP: YOU CAN RACE 1V1 ONLINE'],
-    ['HOLD SPACE OR THE SCREEN TO GO'],
-    ['TIP: USE [ AND ] TO CHANGE CIRCUIT'],
+    ['HOLD SPACE OR THE SCREEN TO ACCELERATE'],
+    ['PRESS A TO SEE THE ENEMIES'],
     ['TIP: VISIT THE GARAGE TO CHANGE YOUR CAR'],
   ];
   if (haunted) list.splice(1, 0, ['PRESS SHIFT TO FEND OFF AMENITIES'], ['TIP: SHIFT GIVES 3 SHIELDS PER LAP']);
   return list;
+}
+
+// The logo sits on top of the circuit selector card (#title .card) for the whole title screen, from the opening until a
+// race starts. It does not move the card. Returns false when there is no room (narrow screens): the caller then keeps the
+// logo inside the centred message area.
+function placeOverSelector(img) {
+  const r = document.querySelector('#title .card')?.getBoundingClientRect();
+  if (!r || r.width === 0 || window.innerWidth <= 760) return false;
+  const ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0.35;
+  Object.assign(img.style, {
+    left: `${r.left}px`,
+    top: `${Math.max(4, r.top - r.width * ratio - 10)}px`,
+    width: `${r.width}px`,
+  });
+  return true;
 }
 
 export function createTips() {
@@ -63,6 +80,12 @@ export function createTips() {
   const h1 = document.createElement('h1');
   el.append(logo, h1);
   document.body.appendChild(el);
+  const wideLogo = document.createElement('img'); // the logo over the circuit selector
+  wideLogo.className = 'wide-logo';
+  wideLogo.alt = 'Cursed GP';
+  wideLogo.src = logo.src;
+  Object.assign(wideLogo.style, { position: 'fixed', display: 'none', zIndex: '11', pointerEvents: 'none', filter: 'drop-shadow(0 0 14px rgba(190,140,255,0.35))' });
+  document.body.appendChild(wideLogo);
 
   let t = 0;
   let index = -1;
@@ -80,9 +103,12 @@ export function createTips() {
     update(dt, on, haunted, areaFn, racing = false) {
       if (racing) {
         el.style.display = 'none';
+        wideLogo.style.display = 'none';
         shown = false;
         return;
       }
+      const wide = placeOverSelector(wideLogo);
+      wideLogo.style.display = wide ? 'block' : 'none';
       if (!on) {
         // The still title: the logo fills the message area; no tip.
         if (lastMode !== 'idle') {
@@ -90,6 +116,7 @@ export function createTips() {
           lastMode = 'idle';
         }
         shown = false;
+        logo.style.display = wide ? 'none' : ''; // on the wide screen the logo is the one over the card
       } else {
         if (!shown) {
           shown = true;
@@ -105,7 +132,9 @@ export function createTips() {
         const [text] = list[Math.max(0, index) % list.length];
         if (text !== lastText) {
           lastText = text;
-          h1.textContent = text;
+          // SHIFT is drawn as the on-screen Shift counter: a dark box with a white border.
+          if (/SHIFT/.test(text)) h1.innerHTML = text.replace('SHIFT', '<span class="key">SHIFT</span>');
+          else h1.textContent = text;
         }
         const mode = 'tip';
         if (lastMode !== mode) {

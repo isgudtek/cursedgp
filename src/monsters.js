@@ -801,7 +801,15 @@ export class Monsters {
       }
       return true;
     };
-    this.kaijuU = pick((i) => (kaijuFits(i / N) ? -curv[i] : -1e6), []); // the straightest clear point
+    // Godzilla sits a few blocks before the start/finish line (u = 0). If that spot is crossed by another part of the
+    // figure-8, it moves back along the track to the first clear spot.
+    const KAIJU_HOME = 0.94;
+    let home = null;
+    for (let s = 0; s < 0.2 && home === null; s += 1 / N) {
+      const u = (KAIJU_HOME - s + 1) % 1;
+      if (kaijuFits(u)) home = u;
+    }
+    this.kaijuU = home ?? pick((i) => (kaijuFits(i / N) ? -curv[i] : -1e6), []); // fallback: the straightest clear point
     this.gargoyleU = pick((i) => curv[i], [this.kaijuU]); // the hairpin apex
     this.spiderU = (this.gargoyleU + 0.06) % 1; // the corner exit under the arch
     this.clawU = pick((i) => -curv[i], [this.kaijuU, this.gargoyleU, this.spiderU]); // another straight
@@ -1882,6 +1890,7 @@ export class Monsters {
             k.done = true;
             c._derail(true); // yanked off the slot
             this.sparks.emit(c.position, 14, 1.1);
+            this.audio.playClip('dark-laugh-short.mp3', 0.7); // the skeleton laughs as it pulls the car off
             break;
           }
         }
@@ -2264,6 +2273,11 @@ export class Monsters {
     this.orbFlight = { t: ff, from: this.gargoyle.group.position.clone().setY(this.tableY + 0.2), to: this.landingPos.clone() };
     this.orb.visible = true;
     this.audio.orbLaunch();
+  }
+
+  /** True while a hazard is telegraphing: the claw rumbles before it closes, so a Shift shield can be used ahead of it. */
+  telegraphing() {
+    return this.clawState === 'telegraph';
   }
 
   _startClaw(lane, ff) {

@@ -8,6 +8,10 @@ import * as THREE from 'three';
 const W = 256;
 const H = 144;
 
+// The onboard camera pose, in the car's own frame. The cockpit TV and the replay both use it, so they show the same view.
+export const COCKPIT_EYE = [0, 0.05, 0.02];
+export const COCKPIT_LOOK = [0, 0, -0.9];
+
 const _eye = new THREE.Vector3();
 const _at = new THREE.Vector3();
 
@@ -29,12 +33,13 @@ export class CockpitTV {
     this.canvas.width = W;
     this.canvas.height = H;
     Object.assign(this.canvas.style, {
-      width: '152px', // displayed smaller than the W x H render size
-      height: '86px',
+      width: '304px', // displayed at twice the earlier size; the W x H render size is unchanged
+      height: '172px',
       borderRadius: '10px',
       border: `2px solid ${accent}`,
       boxShadow: `0 0 18px ${accent}55`,
       background: '#06070b',
+      filter: 'brightness(1.4)', // lifts the dark tone of the cockpit picture toward the main view's
     });
     this.ctx = this.canvas.getContext('2d');
     this.img = this.ctx.createImageData(W, H);
@@ -59,9 +64,9 @@ export class CockpitTV {
   /** Render the scene from the car's cabin, looking along its nose. */
   update(renderer, scene, car) {
     car.mesh.updateMatrixWorld(true);
-    this.cam.position.copy(_eye.set(0, 0.034, 0.02));
+    this.cam.position.copy(_eye.set(...COCKPIT_EYE)); // a little higher than before, so the track ahead shows
     car.mesh.localToWorld(this.cam.position);
-    _at.set(0, 0.02, -0.4);
+    _at.set(...COCKPIT_LOOK); // look well ahead along the track, not at the nose
     car.mesh.localToWorld(_at);
     this.cam.lookAt(_at);
     this.cam.updateMatrixWorld(true);

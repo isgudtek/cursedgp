@@ -4,11 +4,11 @@
     {
       "name": "TABLETOP GP: lint src on save",
       "trigger": "PostFileSave",
-      "description": "Run the project lint after saving any game source file. Expect 0 errors; 6 warnings is the baseline.",
+      "description": "Run the project lint after saving any game source file. Expect 0 errors; the lint config lives in tools/lint.",
       "matcher": "slotcar-xr/src/.*\\.js$",
       "action": {
         "type": "command",
-        "command": "cd /Users/ohmannomma/Documents/kiro-cli/slotcar-xr && npx -y eslint@9 --no-config-lookup -c /tmp/eslint.config.mjs src/ 2>&1 | tail -2",
+        "command": "cd /Users/ohmannomma/Documents/kiro-cli && tools/lint/node_modules/.bin/eslint -c tools/lint/eslint.config.mjs slotcar-xr/src/ 2>&1 | tail -2",
         "timeout": 180
       }
     }

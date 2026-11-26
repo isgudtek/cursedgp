@@ -480,7 +480,7 @@ export function createTrack({ tableY, vmax, points, quality = 'medium' }) {
   // A faint glow of their own keeps the colours true under the blue night light (grey stays grey, white stays white).
   const asphaltTex = asphaltTexture();
   // Dark concrete: a neutral grey-black, so the haunted teal light does not turn the road green.
-const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTex, color: 0x3a3a3e, emissiveMap: asphaltTex, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTex, color: 0x1d2b44, emissiveMap: asphaltTex, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
   const sideMat = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.7, side: THREE.DoubleSide });
   const groove = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.9, side: THREE.DoubleSide });
   // Matte light grey, not mirror metal: with nothing around to reflect, a metallic rail renders almost black.
