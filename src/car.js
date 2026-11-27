@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildCarModel, CAR_MODELS } from './cars.js';
 import { LANE_OFFSETS } from './track.js';
+import { createChassis, resetChassis, stepChassis, hasSpun } from './chassis.js';
 
 export const CAR = { vmax: 1.6, grabRadius: 0.08, gravity: 9.81 };
 export const PENALTY = 1.5; // seconds a de-slotted car waits before it is placed back on the slot
@@ -12,6 +13,19 @@ const _b = new THREE.Vector3();
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
+const _t0 = new THREE.Vector3();
+const _t1 = new THREE.Vector3();
+const _yawQ = new THREE.Quaternion();
+const _bodyQ = new THREE.Quaternion();
+const _axle = new THREE.Vector3();
+const CAR_SCALE = 1.1; // cars 10 % bigger for the test; 1 is the original size
+// The front axle in the car's own frame (the car faces -Z). The guide peg sits in the middle of it: it is the one point
+// of the car that is held on the slot.
+const FRONT_AXLE = new THREE.Vector3(0, 0, -0.028);
+const OVER_GRACE = 0.12; // s a car may stay over its safe speed before it comes off: the rear steps out first
+const OVER_HARD = 1.3; // ... unless it is this far over the safe speed: then it comes off at once
+const CURV_SPAN = 0.12; // m of track, centred on the peg, over which the curvature is measured: about two wheelbases,
+// which is how much of the path the body feels (the real slot has bends tighter than the car is long, with sharp steps)
 
 const rand = (s) => (Math.random() - 0.5) * 2 * s;
 
@@ -38,6 +52,12 @@ export class Car {
     this.u = 0;
     this.speed = 0;
     this.safeRatio = 0; // speed / maxSafeSpeed at the current position
+    this.chassis = createChassis(); // the body angle about the front peg and the rear tyre state (chassis.js)
+    this.overT = 0; // seconds spent over the safe speed
+    this.kappa = 0; // signed curvature of the slot at the peg (1/m), positive on a left bend
+    this.framePos = new THREE.Vector3(); // camera frame: where the car would be with its body in line with the slot,
+    this.frameQuat = new THREE.Quaternion(); // so cockpit and replay cameras do not swing with the rear
+    this._lastSpeed = 0;
     this.vel = new THREE.Vector3();
     this.angVel = new THREE.Vector3();
     this.floorTime = 0;
@@ -73,6 +93,7 @@ export class Car {
     this.modelKey = key;
     this.spec = CAR_MODELS[key].spec;
     this.mesh = built.group;
+    this.mesh.scale.multiplyScalar(CAR_SCALE); // test size: cars 10 % bigger (set to 1 to revert)
     this.lights = built.lights;
     this.beacon = built.beacon;
     this.lightBoost = this.lightBoost ?? 1;
@@ -112,7 +133,10 @@ export class Car {
     this.floorTime = 0;
     this.penalty = 0;
     this.batT = 0;
+    resetChassis(this.chassis);
+    this.overT = 0;
     this.track.frameAt(this.u, this.offset, this.mesh.position, this.mesh.quaternion);
+    this.applyChassisPose();
   }
 
   /** Back to its own lane for a new race. */
@@ -236,12 +260,15 @@ export class Car {
     const target = throttle * CAR.vmax * vmax;
     let k = throttle < 0.04 ? 3.4 : target > this.speed ? 1.8 * this.spec.accel : 2.8; // brake / accelerate / lift
     if (this.lift > 0) k *= 2; // a phantom lift surges the throttle response
+    const s0 = this.speed;
     this.speed += (target - this.speed) * (1 - Math.exp(-k * dt));
     const next = this.u + (this.speed * dt) / this.track.length;
     if (next >= 1 && this.onLap) this.onLap();
     this.u = next % 1;
     this._stepSwap(dt);
-    this.track.frameAt(this.u, this.offset, this.mesh.position, this.mesh.quaternion);
+    this.track.frameAt(this.u, this.offset, this.mesh.position, this.mesh.quaternion); // the PEG pose, on the slot
+    this._stepChassis(dt, (this.speed - s0) / Math.max(dt, 1e-4));
+    this.applyChassisPose(); // the body hangs from the peg: turned about the front axle by the chassis angle
     // Visual feedback: the lift raises the chassis, and a jolt makes it wobble.
     this.mesh.position.y += this.lift;
     if (this.wobble > 0) {
@@ -251,7 +278,58 @@ export class Car {
 
     const safe = this.track.safeSpeedAt(this.u) * this.spec.grip * this.hazardGrip; // grip sets the derail threshold
     this.safeRatio = this.speed / safe;
-    if (this.speed > safe) this._derail();
+    // Over the safe speed the rear tyres let go: the rear steps out for OVER_GRACE seconds, then the car comes off the
+    // slot (at once when it is far over). So does a spin-out, when the rear has swung far out with the tyres at their limit.
+    this.overT = this.speed > safe ? this.overT + dt : Math.max(0, this.overT - dt * 2);
+    if (this.overT > OVER_GRACE || this.speed > safe * OVER_HARD || hasSpun(this.chassis, this.kappa)) this._derail();
+  }
+
+  /** Signed curvature of the slot path at the peg (1/m): positive on a left bend, negative on a right one. */
+  _signedCurvature() {
+    const du = CURV_SPAN / this.track.length;
+    this.track.tangentAt(this.u - du / 2, _t0);
+    this.track.tangentAt(this.u + du / 2, _t1);
+    const cross = _t0.z * _t1.x - _t0.x * _t1.z; // y component of T0 x T1
+    const dot = _t0.x * _t1.x + _t0.z * _t1.z;
+    return Math.atan2(cross, dot) / CURV_SPAN;
+  }
+
+  /** Advance the chassis model (chassis.js) one step. The grip limit is the one that sets the safe speed. */
+  _stepChassis(dt, accel) {
+    this.kappa = this._signedCurvature();
+    const grip = this.spec.grip * this.hazardGrip;
+    stepChassis(this.chassis, { speed: this.speed, accel, kappa: this.kappa, aLimit: this.track.aMax * grip * grip, scale: CAR_SCALE }, dt);
+  }
+
+  /**
+   * For a car whose pose is set from outside (the online opponent): step the chassis from its speed and position, then
+   * hang the body from the peg. Call it right after track.frameAt has put the peg pose in the mesh.
+   */
+  visualChassis(dt) {
+    this._stepChassis(dt, (this.speed - this._lastSpeed) / Math.max(dt, 1e-4));
+    this._lastSpeed = this.speed;
+    this.applyChassisPose();
+  }
+
+  /**
+   * Hang the body from the guide peg. The mesh holds the PEG pose (the point on the slot and the track-aligned
+   * orientation, from track.frameAt). The body is turned by the chassis angle about the vertical axis and moved so that
+   * the middle of its front axle stays on the slot: the centre of the car is behind the peg, the rear swings freely.
+   * Also keeps the camera frame (the same car with the body in line with the slot).
+   */
+  applyChassisPose() {
+    const m = this.mesh;
+    const sc = m.scale.x;
+    this.frameQuat.copy(m.quaternion);
+    this.framePos.copy(_axle.copy(FRONT_AXLE).multiplyScalar(-sc).applyQuaternion(m.quaternion).add(m.position));
+    _bodyQ.copy(m.quaternion).multiply(_yawQ.setFromAxisAngle(UP, -this.chassis.delta));
+    m.quaternion.copy(_bodyQ);
+    m.position.sub(_axle.copy(FRONT_AXLE).multiplyScalar(sc).applyQuaternion(_bodyQ));
+  }
+
+  /** A point in the car's own frame, in world space, for the cockpit and replay cameras (not turned by the drift). */
+  camPoint(v) {
+    return v.multiplyScalar(this.mesh.scale.x).applyQuaternion(this.frameQuat).add(this.framePos);
   }
 
   /** `hazard`: a haunted hazard's hit, which a Shift immunity blocks. The car's own overspeed crash is never blocked. */
@@ -268,7 +346,7 @@ export class Car {
     out.normalize().negate(); // centrifugal direction
     this.vel.copy(T).multiplyScalar(this.speed).addScaledVector(out, this.speed * 0.4);
     this.vel.y += 0.5;
-    this.angVel.set(rand(14), rand(8), rand(14));
+    this.angVel.set(rand(14), rand(8) + this.chassis.omega, rand(14)); // the spin it already had carries on
     this.state = 'derailed';
     this.floorTime = 0;
     this.speed = 0;

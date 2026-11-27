@@ -4,7 +4,7 @@ import * as THREE from 'three';
  * "Where is my car?": a yellow pillow-shaped arrow hanging in mid air over your car, pointing down at it, with a pulsing
  * ring on the deck around it. It is drawn over everything (no depth test), so banners, trees and monsters never hide it,
  * and its size follows the camera distance, so it reads the same in the overview, on a TV camera or in the free camera.
- * It shows through the countdown and the first seconds of the race, and on demand (the I key, or the locate button).
+ * It shows through the countdown and the first seconds of the race, and on demand (the Z key, or the locate button).
  */
 const COLOR = 0xffd400;
 const SIZE = 0.07; // arrow height as a share of the camera distance

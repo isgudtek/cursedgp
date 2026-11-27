@@ -9,8 +9,12 @@ import * as THREE from 'three';
 const AHEAD = 1.2; // m of track shown ahead of the car (zoomed out: twice the road of the first version)
 const SAMPLES = 24;
 const PW = 240; // canvas width in px (drawn at the same size on screen)
-const PH = 120; // canvas height in px: wide and short
-const BOTTOM = 14; // px from the bottom edge to the car marker
+const VIEW_H = 120; // px: the visible picture, as before: wide and short
+const ABOVE = 30; // px of transparent canvas above the picture: on a straight the arrowhead reaches past the top
+const BELOW = 80; // px of transparent canvas below the car: a road that bends back (a hairpin) points the arrow down there. The worst of
+// the 41 circuits puts the arrow tip 84 px below the car marker (BOTTOM is 14 + this), so 94 px of room is enough
+const PH = VIEW_H + ABOVE + BELOW; // canvas height in px
+const BOTTOM = 14 + BELOW; // px from the bottom edge to the car marker
 const SCALE = 70; // px per metre: the 1.2 m view ahead fits the height, with the arrowhead clear of the top
 const BRAKE_RATIO = 0.9; // speed / safe speed above this asks for the brakes
 const TURN_MIN = 6; // curvature above this counts as a corner worth a label (per m)
@@ -29,9 +33,10 @@ export class CornerPreview {
     this.canvas = document.createElement('canvas');
     this.canvas.width = PW;
     this.canvas.height = PH;
-    Object.assign(this.canvas.style, { width: '240px', height: '120px', background: 'transparent', borderRadius: '10px' });
+    // The extra canvas is transparent. The negative margins give the room back, so the picture does not move.
+    Object.assign(this.canvas.style, { width: `${PW}px`, height: `${PH}px`, marginTop: `-${ABOVE}px`, background: 'transparent' });
     this.label = document.createElement('div');
-    this.label.style.marginTop = '4px';
+    this.label.style.marginTop = `${4 - BELOW}px`;
     this.el.append(this.canvas, this.label);
     document.body.appendChild(this.el);
     this.ctx = this.canvas.getContext('2d');

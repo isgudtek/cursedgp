@@ -63,11 +63,9 @@ export class CockpitTV {
 
   /** Render the scene from the car's cabin, looking along its nose. */
   update(renderer, scene, car) {
-    car.mesh.updateMatrixWorld(true);
-    this.cam.position.copy(_eye.set(...COCKPIT_EYE)); // a little higher than before, so the track ahead shows
-    car.mesh.localToWorld(this.cam.position);
-    _at.set(...COCKPIT_LOOK); // look well ahead along the track, not at the nose
-    car.mesh.localToWorld(_at);
+    // The camera sits in the car's camera frame (body in line with the slot), so it does not swing with the rear.
+    this.cam.position.copy(car.camPoint(_eye.set(...COCKPIT_EYE))); // a little higher than before, so the track ahead shows
+    car.camPoint(_at.set(...COCKPIT_LOOK)); // look well ahead along the track, not at the nose
     this.cam.lookAt(_at);
     this.cam.updateMatrixWorld(true);
 

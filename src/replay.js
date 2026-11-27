@@ -45,6 +45,8 @@ export class Recorder {
         q: [c.mesh.quaternion.x, c.mesh.quaternion.y, c.mesh.quaternion.z, c.mesh.quaternion.w],
         v: c.speed,
         vis: c.mesh.visible,
+        fp: [c.framePos.x, c.framePos.y, c.framePos.z], // camera frame (body in line with the slot)
+        fq: [c.frameQuat.x, c.frameQuat.y, c.frameQuat.z, c.frameQuat.w],
       })),
     });
     const cut = this.t - KEEP_SECONDS;
@@ -136,18 +138,19 @@ export class ReplayPlayer {
       _qa.set(ca.q[0], ca.q[1], ca.q[2], ca.q[3]);
       _qb.set(cb.q[0], cb.q[1], cb.q[2], cb.q[3]);
       car.mesh.quaternion.copy(_qa).slerp(_qb, f);
+      car.framePos.set(ca.fp[0] + (cb.fp[0] - ca.fp[0]) * f, ca.fp[1] + (cb.fp[1] - ca.fp[1]) * f, ca.fp[2] + (cb.fp[2] - ca.fp[2]) * f);
+      _qa.set(ca.fq[0], ca.fq[1], ca.fq[2], ca.fq[3]);
+      _qb.set(cb.fq[0], cb.fq[1], cb.fq[2], cb.fq[3]);
+      car.frameQuat.copy(_qa).slerp(_qb, f);
       car.mesh.visible = ca.vis; // the winner stays visible: the replay follows it from behind
       if (k === this.winner) speed = ca.v + (cb.v - ca.v) * f;
     });
     // Follow camera on the winner: behind and above the car, looking the way the cockpit TV looks.
     const car = cars[this.winner];
-    car.mesh.updateMatrixWorld(true);
     rig.position.set(0, 0, 0);
     this.cars = cars;
-    this.camera.position.copy(_eye.set(...REPLAY_FOLLOW_EYE));
-    car.mesh.localToWorld(this.camera.position);
-    _at.set(...REPLAY_FOLLOW_LOOK);
-    car.mesh.localToWorld(_at);
+    this.camera.position.copy(car.camPoint(_eye.set(...REPLAY_FOLLOW_EYE))); // the camera frame: not turned by the drift
+    car.camPoint(_at.set(...REPLAY_FOLLOW_LOOK));
     this.camera.lookAt(_at);
     return { done: this.t >= this.win.t1, speed };
   }
@@ -212,7 +215,11 @@ export function mountReplayUi(onSkip) {
   return {
     show(on, who = '') {
       wrap.style.display = on ? 'block' : 'none';
-      if (on) q('.who').textContent = `${who} \u00b7 FINAL LAP`;
+      if (on) {
+        const w = q('.who');
+        w.style.fontFamily = "'GP Pixel', monospace"; // the arcade font, like the title tips
+        w.textContent = `${who} \u00b7 FINAL LAP`;
+      }
     },
     update(progress, speed) {
       q('.fill').style.width = `${Math.round(progress * 100)}%`;

@@ -595,7 +595,8 @@ function buildBats() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   geo.computeVertexNormals();
-  const mat = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.DoubleSide });
+  geo.scale(2.2, 2.2, 2.2); // bigger bats, readable against the dark ground
+  const mat = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.DoubleSide }); // black bats, as they should be
   const swarm = new THREE.InstancedMesh(geo, mat, BAT_COUNT);
   swarm.frustumCulled = false;
   // Fixed per-bat offsets (from the index, so every screen draws the same swarm).
@@ -754,6 +755,11 @@ export class Monsters {
     beam.position.set(0, 0.2, 0);
     g.add(beam);
     return g;
+  }
+
+  /** The swarm leaves from the camera and returns to it, so it flies in from the screen. */
+  setCamera(cam) {
+    this.camera = cam;
   }
 
   setVisible(on) {
@@ -1507,6 +1513,7 @@ export class Monsters {
       d.hit = true;
       car.batT = Math.max(car.batT, GHOST_SLOW); // the ghost catches it and drags it: it crawls for a while, it does not come off the slot
       this.sparks.emit(car.position, 16, 1.2);
+      if (this.onGhostHit) this.onGhostHit(car); // the view shows that a ghost caught the car
     }
     if (d.hit || d.t >= GHOST_DASH) {
       g.dash = null;
@@ -1676,7 +1683,7 @@ export class Monsters {
         for (const c of this.puppet ? [] : cars) {
           if (c.state !== 'running' || !c.mesh.visible || c.blinkT > 0) continue;
           const d = Math.hypot(c.position.x - this.kaijuHit.x, c.position.z - this.kaijuHit.z);
-          if (d < EPI) c._derail(true); // epicentre: de-slotted
+          if (d < EPI) { c._derail(true); this.tell('KAIJU STOMP', c); } // epicentre: de-slotted
           else if (d < RING && !this._shielded(c)) {
             c.jolt(0.35); // outer ring: thrown off its line, traction lost for a moment
             this.traction.set(c, this.t + 0.8);
@@ -1888,7 +1895,7 @@ export class Monsters {
           if (c.state !== 'running' || !c.mesh.visible || c.blinkT > 0 || c.lane !== k.lane) continue;
           if (circ(c.u, k.u) < 0.012) {
             k.done = true;
-            c._derail(true); // yanked off the slot
+            c._derail(true); this.tell('SKELETON PULLED YOU', c); // yanked off the slot
             this.sparks.emit(c.position, 14, 1.1);
             this.audio.playClip('dark-laugh-short.mp3', 0.7); // the skeleton laughs as it pulls the car off
             break;
@@ -2142,7 +2149,7 @@ export class Monsters {
           // The claw has closed over the lane: whatever is inside it is de-slotted.
           for (const c of this.puppet ? [] : cars) {
             if (c.lane !== lane || c.state !== 'running' || !c.mesh.visible || c.blinkT > 0) continue;
-            if (circ(c.u, this.clawU) < 0.02) c._derail(true);
+            if (circ(c.u, this.clawU) < 0.02) { c._derail(true); this.tell('CLAW', c); }
           }
         }
         break;
@@ -2287,6 +2294,19 @@ export class Monsters {
     this.audio.clawRumble(true);
   }
 
+  /** A Shift sends a swarm that is hunting or pestering away, at once; the car is freed from its slow. */
+  shiftAway() {
+    if (this.batState !== 'hunt' && this.batState !== 'engulf') return;
+    if (this.batTarget) this.batTarget.batT = 0;
+    this.batState = 'scatter';
+    this.batT = 0;
+  }
+
+  /** Tell the view that a hazard affected a car (the main screen shows it for the player). */
+  tell(kind, car) {
+    if (this.onAmenity) this.onAmenity(kind, car);
+  }
+
   _startBats(car, ff) {
     this.batTarget = car;
     this.batState = 'hunt';
@@ -2296,6 +2316,7 @@ export class Monsters {
   // ---- 6. Bats: rest on the roost, hunt a car, engulf it (it crawls), scatter back
   _bats(dt, cars) {
     if (this.batState === 'rest') {
+      this.curseZoom = 0;
       this.batNext -= dt;
       if (this.batNext <= 0 && !this.puppet) {
         // The leader is the favourite target, so the swarm also keeps a race close.
@@ -2313,7 +2334,9 @@ export class Monsters {
     }
     this.batT += dt;
     const car = this.batTarget;
-    const home = _p.copy(this.roost).setY(this.tableY + 0.22);
+    // The swarm comes from the screen (the camera) and goes back to it, pesters the car, then zooms the view a little.
+    // The swarm leaves the screen (the camera) and flies away to its roost when it lets go.
+    const home = this.camera && (this.batState === 'hunt' || this.batState === 'engulf') ? _p.copy(this.camera.position) : _p.copy(this.roost).setY(this.tableY + 0.22);
     let k = 0; // 0 = at the roost, 1 = on the car
     if (this.batState === 'hunt') {
       k = Math.min(1, this.batT / BAT_CYCLE.hunt);
@@ -2321,14 +2344,15 @@ export class Monsters {
       if (this.batT >= BAT_CYCLE.hunt) {
         this.batState = 'engulf';
         this.batT = 0;
+        this.batExtra = car && car.isPlayerCar ? 1 : 0; // no shift: the bats hold on for 1 s longer
         // The host slows the swarmed car. A guest slows only its own car (at once, it is the same event); the
         // host's car on the guest screen is drawn from the network.
-        if (car && (!this.puppet || !car.kinematic) && !this._shielded(car)) car.batT = BAT_SLOW;
+        if (car && (!this.puppet || !car.kinematic) && !this._shielded(car)) car.batT = BAT_SLOW; this.tell('BATS SLOW YOU', car);
         if (car) this.sparks.emit(car.position, 6, 0.3);
       }
     } else if (this.batState === 'engulf') {
       k = 1;
-      if (this.batT >= BAT_CYCLE.engulf) {
+      if (this.batT >= BAT_CYCLE.engulf + (this.batExtra || 0)) {
         this.batState = 'scatter';
         this.batT = 0;
       }
@@ -2342,7 +2366,13 @@ export class Monsters {
       }
     }
     const target = car ? car.position : home;
-    this.batPos.lerpVectors(home, target, k);
+    if (this.batState === 'scatter' && car) {
+      // Let go: the swarm flies up and away from the car, spreading out, instead of returning to the roost.
+      const p = Math.min(1, this.batT / BAT_CYCLE.scatter);
+      const away = new THREE.Vector3(car.position.x, car.position.y + 0.6, car.position.z);
+      this.batPos.lerpVectors(car.position, away, p);
+    } else this.batPos.lerpVectors(home, target, k);
+    this.curseZoom = 0; // no zoom: the swarm flies away instead of back into the screen
     const tight = this.batState === 'engulf' ? 0.55 : 1 + (1 - k) * 0.8;
     this._poseSwarm(this.batPos, tight, 0.02 * k, dt);
     const near = this.batState === 'engulf' ? 1 : k;

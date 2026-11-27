@@ -690,6 +690,33 @@ export class SlotAudio {
     a.play().catch(() => {});
   }
 
+  /** The lane-change "check": a short click and a higher tick, played when the car changes lane. */
+  check() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2600;
+    bp.Q.value = 4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.03);
+    src.connect(bp).connect(g).connect(this.master);
+    src.start(t, 0, 0.05);
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1800, t + 0.03);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.08, t + 0.03);
+    og.gain.exponentialRampToValueAtTime(0.0008, t + 0.09);
+    osc.connect(og).connect(this.master);
+    osc.start(t + 0.03);
+    osc.stop(t + 0.1);
+  }
+
   /** Short plastic bounce / thud when a derailed car hits the table. */
   impact(strength) {
     if (!this.ctx) return;

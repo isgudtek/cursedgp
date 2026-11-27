@@ -155,7 +155,7 @@ export function mountDock(o) {
     <div class="row"><b>Camera button</b><span>OVERVIEW (whole track), TV (trackside cameras), CHASE (behind your car), FREE, and preset views. <kbd>C</kbd> cycles the modes.</span></div>
     <div class="row"><b>Free camera</b><span>Two fingers, or right-drag, rotate. Pinch or the wheel zooms. Middle-drag or <kbd>Shift</kbd>-drag pans.</span></div>
     <h3>MORE</h3>
-    <div class="row"><b>Find your car</b><span>A yellow arrow points at your car at the start. Press <kbd>I</kbd> (or the arrow button on a phone) to show it again.</span></div>
+    <div class="row"><b>Find your car</b><span>A yellow arrow points at your car at the start. Press <kbd>Z</kbd> (or the arrow button on a phone) to show it again.</span></div>
     <div class="row"><b>Sound</b><span>The speaker button, or <kbd>M</kbd>.</span></div>
     <div class="row"><b>Menu</b><span>EXIT TO MENU below, or <kbd>Esc</kbd>.</span></div>
     <div class="acts"><button type="button" class="exit">EXIT TO MENU</button><button type="button" class="primary resume">RESUME</button></div>

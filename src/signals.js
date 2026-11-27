@@ -56,6 +56,7 @@ export function mountSignals() {
   let prevState = null;
   let goT = 0;
   let flagT = 0;
+  let topPx = 18; // where the signals sit when no flag is up
   let lit = -1;
 
   const setLamps = (n, green) => {
@@ -72,7 +73,8 @@ export function mountSignals() {
     el: root,
     /** Place the signals below `top` px (on phones the HUD band sits at the top). */
     setTop(px) {
-      root.style.top = `${Math.round(px)}px`;
+      topPx = Math.round(px);
+      root.style.top = `${topPx}px`;
     },
     /**
      * @param {number} dt
@@ -109,10 +111,14 @@ export function mountSignals() {
       if (flagT > 0 && state === 'FINISHED') {
         flagT -= dt;
         flag.style.display = 'flex';
+        root.style.top = '50%'; // the flag takes the middle of the screen while it shows
+        root.style.transform = 'translate(-50%, -50%)';
         flag.style.opacity = flagT > 0.4 ? '1' : '0';
       } else {
         flagT = 0;
         flag.style.display = 'none';
+        root.style.top = `px`; // back to the top of the screen
+        root.style.transform = 'translateX(-50%)';
       }
       prevState = state;
     },

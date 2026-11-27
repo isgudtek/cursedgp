@@ -333,6 +333,7 @@ export function createOnline(ctx) {
       player.offset = o.lat;
       player.lane = o.lane;
       track.frameAt(o.u, o.lat, player.mesh.position, player.mesh.quaternion);
+      player.visualChassis(dt); // the remote car hangs from its peg like ours
       player.mesh.position.y += player.lift;
     } else {
       player.state = 'derailed';
@@ -368,6 +369,7 @@ export function createOnline(ctx) {
         mine.u = r.u;
         if (r.snapped) mine.speed = host.speed;
         track.frameAt(mine.u, mine.offset, mine.mesh.position, mine.mesh.quaternion);
+        mine.applyChassisPose(); // its chassis was stepped in update(): hang the body from the peg again
         mine.mesh.position.y += mine.lift;
       }
     }

@@ -41,6 +41,7 @@ const TIP_EVERY = 3.6; // s per tip
 function tipsFor(haunted) {
   const list = [
     ['PRESS C TO CHANGE CAMERA'],
+    ['PRESS Z TO LOCATE YOUR CAR'],
     ['TIP: YOU CAN RACE 1V1 ONLINE'],
     ['HOLD SPACE OR THE SCREEN TO ACCELERATE'],
     ['PRESS A TO SEE THE ENEMIES'],
@@ -59,13 +60,13 @@ function placeOverSelector(img) {
   const ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0.35;
   Object.assign(img.style, {
     left: `${r.left}px`,
-    top: `${Math.max(4, r.top - r.width * ratio - 10)}px`,
+    top: `${Math.max(4, r.top - r.width * ratio - 10) + 50}px`, // 50 px lower than before
     width: `${r.width}px`,
   });
   return true;
 }
 
-export function createTips() {
+export function createTips(onTip = () => {}) {
   const style = document.createElement('style');
   style.id = 'tip-style';
   style.textContent = PIXEL_TIP_CSS;
@@ -84,7 +85,7 @@ export function createTips() {
   wideLogo.className = 'wide-logo';
   wideLogo.alt = 'Cursed GP';
   wideLogo.src = logo.src;
-  Object.assign(wideLogo.style, { position: 'fixed', display: 'none', zIndex: '11', pointerEvents: 'none', filter: 'drop-shadow(0 0 14px rgba(190,140,255,0.35))' });
+  Object.assign(wideLogo.style, { position: 'fixed', display: 'none', zIndex: '60', pointerEvents: 'none', filter: 'drop-shadow(0 0 14px rgba(190,140,255,0.35))' });
   document.body.appendChild(wideLogo);
 
   let t = 0;
@@ -135,6 +136,7 @@ export function createTips() {
           // SHIFT is drawn as the on-screen Shift counter: a dark box with a white border.
           if (/SHIFT/.test(text)) h1.innerHTML = text.replace('SHIFT', '<span class="key">SHIFT</span>');
           else h1.textContent = text;
+          onTip(text); // the demo can act with the tip (the locate tip shows the car arrow)
         }
         const mode = 'tip';
         if (lastMode !== mode) {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CIRCUIT_LIST, FALLBACK } from './circuit-data.js';
+import './circuit-smooth.js';
 
 /**
  * Closed slot-car circuit (default figure-8 with an overpass, or a real F1 layout) built on a

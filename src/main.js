@@ -104,6 +104,9 @@ const tvPlayer = new CockpitTV('YOU', '#ff8b82', tvRow);
 const tvRival = new CockpitTV('RIVAL', '#9b5cff', tvRow);
 const cornerPreview = new CornerPreview(); // next-corner picture under the top third
 let cornerAcc = 0;
+let carsMet = false; // the two cars are side by side: the pot-pot horn is due once per meeting
+let hornCool = 0;
+let curseZoomed = false; // the view is zoomed by a returning bat swarm
 let tvAcc = 0;
 
 const CAR_SCALE = 0.77; // cars at 77% of their model size (10 % bigger than 70 %); the physics still runs on the track
@@ -202,7 +205,39 @@ const QUAKE_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
 const input = new Input();
 const sparks = new Sparks(scene);
 const hazards = new Monsters(scene, audio, sparks, TABLE_Y); // Haunted Mode monsters
+hazards.setCamera(camera); // the bat swarm flies in from the screen and back to it
 world.onGrass = (x, z) => hazards.onGrass(x, z); // a derailed car lands on the green grass
+// Experimental lane change: X (or the X button) slides your car to the other lane during a race, with the "check" click.
+function changeLaneNow() {
+  if (phase !== 'race' || replay.active || race.state !== 'RACING') return;
+  if (player.startSwap(0.45)) audio.check();
+}
+const laneBtn = document.createElement('button');
+laneBtn.id = 'lane-btn';
+laneBtn.textContent = 'X';
+laneBtn.title = 'Change lane (X), experimental';
+laneBtn.setAttribute('aria-label', 'Change lane');
+Object.assign(laneBtn.style, { position: 'fixed', left: '12px', bottom: '104px', zIndex: '8', width: '44px', height: '44px',
+  borderRadius: '50%', font: '700 16px monospace', color: '#e8e2f5', background: 'rgba(20,22,34,0.85)',
+  border: '1px solid rgba(190,140,255,0.55)', cursor: 'pointer', display: 'none' });
+laneBtn.addEventListener('click', () => changeLaneNow());
+laneBtn.addEventListener('pointerup', (e) => e.stopPropagation());
+document.body.appendChild(laneBtn);
+// Amenity notes: the arcade text on top of the screen (no box), when a hazard affects your car.
+const amenityEl = document.createElement('div');
+amenityEl.id = 'amenity-note';
+Object.assign(amenityEl.style, { position: 'fixed', left: '50%', top: '64px', transform: 'translateX(-50%)', zIndex: '9',
+  font: "12px 'GP Pixel', monospace", color: '#ffd400', pointerEvents: 'none', whiteSpace: 'nowrap', display: 'none' });
+document.body.appendChild(amenityEl);
+let amenityTimer = 0;
+function amenityNote(text) {
+  amenityEl.textContent = text;
+  amenityEl.style.display = 'block';
+  clearTimeout(amenityTimer);
+  amenityTimer = setTimeout(() => { amenityEl.style.display = 'none'; }, 1800);
+}
+hazards.onGhostHit = (car) => { if (car === player) amenityNote('GHOST! SLOWED'); }; // a ghost catches your car: say so
+hazards.onAmenity = (kind, car) => { if (car === player) amenityNote(kind); }; // any other hazard that hits your car
 hazards.setVisible(true); // haunted is the default: the monsters are on from the start
 
 // ---------------------------------------------------------------- circuit tiles (drawn for the title screen)
@@ -905,14 +940,19 @@ const PREVIEW_IDLE = 5;
 const PREVIEW_AUTO = !navigator.webdriver;
 const PREVIEW_PACE = 0.7; // the preview car runs at 70 % of the careful AI's pace
 const PREVIEW_CAMS = [['tv', 'TV CAMERAS'], ['chase', 'CHASE'], ['overview', 'OVERVIEW']];
+const PREVIEW_CAM_FIRST = 5; // s on the overview camera when the demo starts, then TV
+const PREVIEW_CAM_EVERY = 12; // s between the demo camera changes after that
+let previewCamT = 0; // seconds on the current demo camera
+let previewCamFirst = true; // still on the opening overview
 const previewAi = new AiDriver(track, { ...AI_PROFILES.rookie, top: AI_PROFILES.rookie.top * PREVIEW_PACE, brake: AI_PROFILES.rookie.brake * PREVIEW_PACE, jitter: 0 });
+const previewAi2 = new AiDriver(track, { ...AI_PROFILES.pro, top: AI_PROFILES.pro.top * PREVIEW_PACE, brake: AI_PROFILES.pro.brake * PREVIEW_PACE, jitter: 0 }); // the second demo racer
 let previewOn = false;
 let previewIdle = 0;
 let previewSkip = false; // Esc pressed: no preview again until the circuit choice changes
 let previewCam = 0; // index in PREVIEW_CAMS
 let previewForce = false; // dev hook: run the preview even under automation
 
-const tips = createTips();
+const tips = createTips((text) => { if (text.includes('LOCATE')) locator.flash(3); }); // the locate tip flashes the car arrow
 loadKenneyModels(import.meta.env.BASE_URL).catch(() => {}); // the ready-made cars load in the background
 // Debug label: the camera in use, numbered, bottom centre. Keys still work (C changes camera, Esc leaves the preview).
 const camLabel = document.createElement('div');
@@ -965,10 +1005,16 @@ function cyclePreviewCam() {
 }
 function startPreview() {
   previewOn = true;
+  previewCamT = 0;
+  previewCamFirst = true;
   previewAi.setTrack(track);
+  previewAi2.setTrack(track);
+  rival.resetLane();
+  rival.placeOnTrack(-0.015); // the second racer starts just behind the first
+  rival.mesh.visible = true;
   player.resetLane();
   player.placeOnTrack(0);
-  setPreviewCam(0);
+  setPreviewCam(PREVIEW_CAMS.findIndex((c) => c[0] === 'overview')); // the demo always opens on the overview camera
 }
 function stopPreview(glide = true) {
   previewIdle = 0;
@@ -977,6 +1023,7 @@ function stopPreview(glide = true) {
   setFov(BASE_FOV);
   player.resetLane();
   player.placeOnTrack(0);
+  rival.mesh.visible = false;
   swayT = 0;
   if (glide && phase === 'menu') tweenTo(home.pos, home.center, 0.7);
 }
@@ -1002,6 +1049,9 @@ function enterMenu(notify = true) {
   deskResults.hide();
   phase = 'menu';
   if (camMode !== DEFAULT_CAM) setCamMode(DEFAULT_CAM, false);
+  previewCam = PREVIEW_CAMS.findIndex((c) => c[0] === 'overview'); // back to the demo: the overview camera
+  tween = null;
+  tweenTo(home.pos, home.center, 0.7); // glide to the overview pose the track selector uses
   setupBar.show(false);
   audio.music.currentTime = 0; // the title soundtrack starts from the beginning on every return to the menu
   audio.setMusic(true);
@@ -1017,6 +1067,7 @@ function enterMenu(notify = true) {
 
 function startRace() {
   if (race.busy) return;
+  rival.mesh.visible = true; // the race shows both cars
   audio.ensure();
   pendingResult = null;
   player.shield = 0;
@@ -1188,9 +1239,10 @@ function useShield() {
   shieldHud.querySelector('.num').textContent = String(player.shieldCharges); // show the new count at once
   sparks.emit(player.position, 10, 0.8);
   audio.shiftTicks(); // the "ti ti ti ti" of the Shift shield
+  hazards.shiftAway(); // a Shift sends the bats away
 
 }
-/** I key / locate button: show the arrow over your car for 3 s, or hide it if it is showing. */
+/** Z key / locate button: show the arrow over your car for 3 s, or hide it if it is showing. */
 function locateCar() {
   if (locator.showing && locateManual) {
     locator.hide();
@@ -1202,7 +1254,7 @@ function locateCar() {
 // Phones: the locate button sits above the camera button, both over the gauge.
 const locBtn = camFlip.cloneNode(false);
 locBtn.id = 'locate';
-locBtn.title = 'Find your car (I)';
+locBtn.title = 'Find your car (Z)';
 locBtn.setAttribute('aria-label', 'Find your car');
 locBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15l-5-6h3V4h4v5h3z" fill="#ffd400" stroke="#ffd400" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="12" cy="19" rx="6" ry="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 locBtn.addEventListener('click', () => {
@@ -1270,7 +1322,8 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyC' && previewOn) cyclePreviewCam();
   else if (e.code === 'Escape' && previewOn) exitPreview();
   else if (e.code === 'KeyC' && (phase === 'race' || phase === 'setup')) cycleCam();
-  else if (e.code === 'KeyI' && phase === 'race') locateCar();
+  else if (e.code === 'KeyZ' && phase === 'race') locateCar();
+  else if (e.code === 'KeyX' && phase === 'race') changeLaneNow();
   else if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && phase === 'race') useShield();
   else if (e.code === 'Escape' && (phase === 'race' || phase === 'setup')) {
     if (!dock.closeOverlays()) enterMenu(); // Esc first closes the instructions or the camera menu
@@ -1509,7 +1562,18 @@ renderer.setAnimationLoop(() => {
       if (previewOn && player.state !== 'running') stopPreview(); // never expected (the AI keeps under the limit)
     } else if (previewOn && phase !== 'menu') stopPreview(); // the title preview ends only when leaving the title
     player.update(dt, previewOn ? previewAi.throttle(player, dt) : th.player);
-    if (race.mode === MODE.VS) rival.update(dt, th.rival);
+    if (previewOn) {
+      // Demo cameras: overview first, then TV, then the cameras rotate every PREVIEW_CAM_EVERY seconds.
+      previewCamT += dt;
+      if (previewCamT >= (previewCamFirst ? PREVIEW_CAM_FIRST : PREVIEW_CAM_EVERY)) {
+        previewCamT = 0;
+        previewCamFirst = false;
+        setPreviewCam((previewCam + 1) % PREVIEW_CAMS.length);
+      }
+      // Demo: two racers. The second one's top speed swells and eases, so the two keep overtaking each other.
+      previewAi2.profile.top = AI_PROFILES.pro.top * PREVIEW_PACE * (1 + 0.07 * Math.sin(now * 0.4));
+      rival.update(dt, previewAi2.throttle(rival, dt));
+    } else if (race.mode === MODE.VS) rival.update(dt, th.rival);
     player.updateLights(state.throttle);
     if (race.mode === MODE.VS) rival.updateLights(th.rival);
     if (online.role === 'host') online.hostFrame(now, phase === 'race');
@@ -1624,6 +1688,29 @@ renderer.setAnimationLoop(() => {
   // follows the COCKPIT TV selector in the camera menu.
   const raceLive = phase === 'race' && !replay.active;
   cornerPreview.show(raceLive);
+  laneBtn.style.display = raceLive ? 'block' : 'none'; // the X button shows during a race only
+
+  // Two cars meeting on the track: a pot-pot horn, two short honks.
+  hornCool = Math.max(0, hornCool - dt);
+  if (raceLive && race.mode === MODE.VS) {
+    const gap = player.position.distanceTo(rival.position);
+    if (gap < 0.1 && !carsMet && hornCool <= 0) {
+      carsMet = true;
+      hornCool = 2.5;
+      audio.playClip('car-horn-win.mp3', 0.6);
+      setTimeout(() => audio.playClip('car-horn-win.mp3', 0.6), 300);
+    }
+    if (gap > 0.2) carsMet = false;
+  }
+
+  // The bat swarm returning to the screen zooms the view a little, then the view goes back to normal.
+  if (raceLive && race.haunted && hazards.curseZoom > 0) {
+    setFov(BASE_FOV - 3 * hazards.curseZoom);
+    curseZoomed = true;
+  } else if (curseZoomed) {
+    setFov(BASE_FOV);
+    curseZoomed = false;
+  }
   if (raceLive) {
     cornerAcc = (cornerAcc ?? 0) + dt;
     if (cornerAcc >= 1 / 10) {

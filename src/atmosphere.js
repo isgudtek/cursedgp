@@ -467,10 +467,10 @@ export class Atmosphere {
     if (this.haunted) {
       this.sky.material.map.offset.x = (this.sky.material.map.offset.x + dt * 0.0025) % 1;
       if (this.quakeOn) this.quakeNext -= dt;
-      // Far-off clock tower: one tick every 20 seconds.
-      this.bellNext = (this.bellNext ?? 20) - dt;
+      // Far-off clock tower: one tick every 10 seconds.
+      this.bellNext = (this.bellNext ?? 10) - dt;
       if (this.bellNext <= 0) {
-        this.bellNext = 20;
+        this.bellNext = 10;
         this.audio?.playClip('clock-tower-bell.mp3', 0.25);
       }
 
