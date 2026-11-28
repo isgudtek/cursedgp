@@ -70,21 +70,47 @@ Other challenges were smaller but stubborn:
 
 # How we used Kiro
 
-We built CursedGP with Kiro, and we enjoyed it. The project's `.kiro` folder holds how we worked with it.
+We built CursedGP with Kiro, and we enjoyed it. The project's `.kiro` folder holds how we worked with it: the rules, the hooks, the specs and the agents. It is public, at the root of this repository, and tracked.
 
-**Used during the build**
+**Steering: the standing rules the agent read on every task**
 
-- **Hooks.** Four hooks ran as we worked: a backup before each task, a lint on every saved game file, a recipe the agent read before adding a feature (3D models, buttons, shortcuts, network rules), and a check that every new module was wired in, disposed on track change and rebuilt per circuit.
-- **Steering.** A steering file held the standing rules: one source of truth for race events, host-decided hazards, visual changes that never touch the physics, and no secrets in the browser.
-- **Live steering.** Many decisions came in short messages while the agent was already working on something else. Kiro picked them up mid-task, adjusted and reported back.
-- **Browser checks.** Almost every feature came with a headless-browser check that asserts real behaviour (positions, text, counters), not just that the code compiles.
+- `steering/tabletop-gp.md`: the game rules. One source of truth for race events, host-decided hazards, visual changes that never touch the physics, haunted hazards shown only in haunted mode, and no secrets in the browser.
+- `steering/tabletop-gp-build.md`: the fast build, lint and check loop, and how to run browser checks without blocking the shell.
+- `steering/tabletop-gp-sounds.md`: every sound must be CC0, found and fetched with the project's helper, credited in `CREDITS.txt`, and trimmed the same way each time.
+- `steering/track-rounding.md`: the step-by-step procedure for smoothing a circuit, racing it headless and checking the result, so each new track takes the same route.
+- `steering/project-knowledge.md`: the working map of the codebase, the chassis model, the test routine and the open items, loaded at the start of every game task.
 
-**The project's specs and agents**
+**Hooks: small automations that ran around the work**
 
-- **Specs.** `.kiro/specs/tabletop-gp/` documents the game: its requirements, its design, and what is done and what is left.
-- **Custom agents.** `.kiro/agents/` holds three agents that encode the workflow we followed: `tabletop-feature` (adds a feature with a backup, lint, build and a browser check), `tabletop-qa` (checks a release, including that no key is in the build) and `tabletop-release` (publishes the test site).
+- A backup of the game before each task.
+- A lint on every saved game file.
+- A feature recipe the agent read before adding a 3D model, a button, a shortcut or a network rule.
+- A check that each new module is wired in, disposed when the track changes and rebuilt for each circuit.
 
-What we loved most: asking for a feature in plain words ("make the ghost swoop onto a car that brakes") and getting a working version, with a test, a backup and an honest report of what was not checked.
+**Specs: the game written down**
+
+- `specs/tabletop-gp/`: the requirements, the design and the task list of the game.
+
+**Custom agents: the workflow, written so it can be repeated**
+
+- `agents/tabletop-feature.md`: adds a feature with a backup, lint, build and a browser check.
+- `agents/tabletop-qa.md`: checks a release, including that no key is in the build.
+- `agents/tabletop-release.md`: publishes the test site.
+
+**Live steering: changing course mid-build**
+
+Many decisions came in short messages while the agent was already working on something else. Kiro picked them up mid-task, changed course and reported back. Requests like "make the bats fly away", "move the chequered flag to the middle of the screen" or "make the car lean on the back wheels in a corner" landed in the running build instead of waiting for the next session.
+
+**Browser checks: proof, not promises**
+
+Almost every feature came with a headless-browser check that asserts real behaviour (positions, on-screen text, the race state, no page errors), not only that the code compiles. The checks run against the real dev server and against the built site.
+
+**Where Kiro made the difference**
+
+Kiro was the fastest way from a plain sentence to a tested change. "Make the ghost swoop onto a car that brakes" came back as a working version with a check, a backup and an honest note of what was not verified. Because the steering and hooks live in the repo, every new session started from the same rules, so the game stayed consistent across dozens of changes.
+
+What we loved most: asking for a feature in plain words and getting a working version, with a test, a backup and an honest report of what was not checked.
+
 
 # Running it locally
 
