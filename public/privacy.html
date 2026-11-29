@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy - TabletopGP / CursedGP</title>
+<style>
+  body { margin: 0; background: #0b0d12; color: #e8e2f5; font: 16px/1.6 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font: 700 26px monospace; letter-spacing: .08em; color: #ffd400; }
+  h2 { font: 700 17px monospace; color: #b48cff; margin-top: 28px; }
+  a { color: #ffd400; }
+  .meta { color: #8f86a8; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy Policy</h1>
+<p class="meta">TabletopGP / CursedGP &middot; Last updated: 28 November 2026</p>
+
+<p>TabletopGP (also called CursedGP) is a free browser slot-car racing game. This policy explains what the game does with information when you play it, including when it is played inside Reddit.</p>
+
+<h2>1. Who we are</h2>
+<p>TabletopGP is an open-source project by isgudtek. Source code: <a href="https://github.com/isgudtek/cursedgp">github.com/isgudtek/cursedgp</a>. Questions about this policy: open an issue in that repository.</p>
+
+<h2>2. What we do not collect</h2>
+<ul>
+  <li>No account, sign-up or profile is required.</li>
+  <li>We do not ask for, and the game does not read, your name, email address, phone number, location or contacts.</li>
+  <li>The game does not use advertising, tracking pixels or third-party analytics.</li>
+  <li>The game does not set cookies and does not write to your browser's local storage or session storage.</li>
+  <li>Your Reddit username and Reddit account data are not read or stored by the game.</li>
+</ul>
+
+<h2>3. What the game does handle while you play</h2>
+<ul>
+  <li><strong>Gameplay state.</strong> Your lap times, race results and settings (circuit, laps, camera, sound on or off) are kept in memory while you play. They are not sent to us and are lost when you close the page.</li>
+  <li><strong>Online play (1v1).</strong> When you open or join a room, the two browsers exchange race events through a real-time messaging service (Ably). Those messages contain race data only, such as car positions and speeds, and a short room code. They contain no personal information. To join, your browser asks a small token service, hosted on Cloudflare Workers, for a short-lived access token. That service issues the token and does not need your name or account.</li>
+  <li><strong>Technical data.</strong> Like any website, the hosting provider (GitHub Pages) and the token service receive standard request data, such as your IP address and browser type, for security and to keep the service running. We do not use this data to identify you.</li>
+</ul>
+
+<h2>4. Reddit</h2>
+<p>When TabletopGP runs inside Reddit, Reddit's own privacy policy and user agreement apply to your Reddit account and to anything Reddit itself collects. TabletopGP does not receive your Reddit identity beyond what Reddit displays inside the game's post. If you have a question about your Reddit data, contact Reddit.</p>
+
+<h2>5. Children</h2>
+<p>TabletopGP contains cartoon horror imagery and creepy sounds. It is not directed at children under 13, and we do not knowingly collect information from them.</p>
+
+<h2>6. Third-party services</h2>
+<ul>
+  <li><strong>GitHub Pages</strong> hosts the game files.</li>
+  <li><strong>Ably</strong> carries online race messages between two players.</li>
+  <li><strong>Cloudflare Workers</strong> runs the token service that issues the Ably access token.</li>
+  <li><strong>Freesound and OpenGameArt</strong> are sources of the sound effects. They are CC0 files and are not loaded from those sites while you play.</li>
+</ul>
+
+<h2>7. Changes to this policy</h2>
+<p>If we change this policy, we update the date above and the new version is published at this address.</p>
+
+<h2>8. Contact</h2>
+<p>Open an issue at <a href="https://github.com/isgudtek/cursedgp/issues">github.com/isgudtek/cursedgp/issues</a>.</p>
+</main>
+</body>
+</html>

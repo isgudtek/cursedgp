@@ -19,6 +19,7 @@ import { CarLocator } from './locator.js';
 import { Atmosphere, decorateCar } from './atmosphere.js';
 import { CockpitTV } from './cockpit.js';
 import { CornerPreview } from './corner.js';
+import { LaneConnector } from './lane-connector.js';
 import { mountIntro } from './intro.js';
 import { mountAmenities } from './amenities.js';
 const amenities = mountAmenities(); // the amenities screen, opened from the title with A
@@ -102,7 +103,8 @@ Object.assign(tvRow.style, { position: 'fixed', right: '12px', top: '222px', lef
 document.body.appendChild(tvRow);
 const tvPlayer = new CockpitTV('YOU', '#ff8b82', tvRow);
 const tvRival = new CockpitTV('RIVAL', '#9b5cff', tvRow);
-const cornerPreview = new CornerPreview(); // next-corner picture under the top third
+const cornerPreview = new CornerPreview();
+const laneConnector = new LaneConnector(scene); // the S-shaped lane-change connector (visual only) // next-corner picture under the top third
 let cornerAcc = 0;
 let carsMet = false; // the two cars are side by side: the pot-pot horn is due once per meeting
 let hornCool = 0;
@@ -184,10 +186,29 @@ document.body.appendChild(shieldHud);
 shieldHud.style.pointerEvents = 'auto';
 shieldHud.style.cursor = 'pointer';
 shieldHud.style.touchAction = 'manipulation';
-shieldHud.addEventListener('click', () => {
+// Acts on press, not on the click that follows it: on a phone the click can arrive late or not at all while another
+// thumb holds the throttle. A click with no press first (keyboard) still works.
+let shieldPressSeen = false;
+const shieldPress = () => {
   if (phase === 'race') useShield();
+};
+shieldHud.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  shieldPressSeen = true;
+  setTimeout(() => { shieldPressSeen = false; }, 400);
+  shieldPress();
+});
+shieldHud.addEventListener('click', () => {
+  if (shieldPressSeen) { shieldPressSeen = false; return; } // already done on press
+  shieldPress();
 });
 shieldHud.addEventListener('pointerup', (e) => e.stopPropagation()); // a tap here must not release the throttle
+shieldHud.style.userSelect = 'none';
+shieldHud.style.webkitUserSelect = 'none';
+shieldHud.style.webkitTapHighlightColor = 'transparent';
+shieldHud.style.touchAction = 'none';
 // Hazard warning: a blinking yellow triangle in the top third of the screen when a hazard is about to hit and a Shift
 // charge is ready. Transparent, no background.
 const hazardWarn = document.createElement('div');
@@ -988,6 +1009,16 @@ function blendPreview(dt) {
   if (k >= 1) previewBlend = null;
 }
 
+/** Jump straight to the overview pose: no glide through another camera, no intermediate step. */
+function snapToOverview() {
+  previewBlend = null;
+  tween = null;
+  swayT = 0;
+  previewCam = PREVIEW_CAMS.findIndex((c) => c[0] === 'overview');
+  applyPose(home.pos, home.center);
+  setFov(BASE_FOV);
+}
+
 function setPreviewCam(i) {
   if (previewOn) previewBlend = { from: rig.position.clone(), fromLook: look.clone(), fromFov: camera.fov, t: 0 };
   previewCam = i;
@@ -1014,7 +1045,7 @@ function startPreview() {
   rival.mesh.visible = true;
   player.resetLane();
   player.placeOnTrack(0);
-  setPreviewCam(PREVIEW_CAMS.findIndex((c) => c[0] === 'overview')); // the demo always opens on the overview camera
+  snapToOverview(); // the demo always opens on the overview camera, at once
 }
 function stopPreview(glide = true) {
   previewIdle = 0;
@@ -1049,9 +1080,6 @@ function enterMenu(notify = true) {
   deskResults.hide();
   phase = 'menu';
   if (camMode !== DEFAULT_CAM) setCamMode(DEFAULT_CAM, false);
-  previewCam = PREVIEW_CAMS.findIndex((c) => c[0] === 'overview'); // back to the demo: the overview camera
-  tween = null;
-  tweenTo(home.pos, home.center, 0.7); // glide to the overview pose the track selector uses
   setupBar.show(false);
   audio.music.currentTime = 0; // the title soundtrack starts from the beginning on every return to the menu
   audio.setMusic(true);
@@ -1061,8 +1089,7 @@ function enterMenu(notify = true) {
   refreshMenus();
   fitFrame(); // the title card is back: fit the track beside or above it
   layoutSig = layoutSignature();
-  swayT = 0;
-  tweenTo(home.pos, home.center, 0.9);
+  snapToOverview(); // back to the demo: the overview camera, at once, no glide
 }
 
 function startRace() {
@@ -1688,7 +1715,8 @@ renderer.setAnimationLoop(() => {
   // follows the COCKPIT TV selector in the camera menu.
   const raceLive = phase === 'race' && !replay.active;
   cornerPreview.show(raceLive);
-  laneBtn.style.display = raceLive ? 'block' : 'none'; // the X button shows during a race only
+  laneBtn.style.display = raceLive ? 'block' : 'none';
+  laneConnector.update(dt, player, track, raceLive); // shows the S while the car slides to the other lane // the X button shows during a race only
 
   // Two cars meeting on the track: a pot-pot horn, two short honks.
   hornCool = Math.max(0, hornCool - dt);
