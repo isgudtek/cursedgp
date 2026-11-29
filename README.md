@@ -124,4 +124,4 @@ To enable online play locally, create a `.env.local` file with `VITE_ABLY_KEY=..
 - Car and scenery models: Kenney, CC0 (public domain).
 - Pixel font: Press Start 2P, under the SIL Open Font License.
 - 3D library: Three.js, MIT licence.
-- Music: both tracks were produced with a licensed AI music generator.
+- Music: AI-generated music created with Manus AI from original prompts, used under Manus's applicable terms for personal and commercial use. Project rights retained by the project creator.
