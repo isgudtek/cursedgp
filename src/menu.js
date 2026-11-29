@@ -230,7 +230,7 @@ const STYLE = `
 #garage-pop .gstats .lab { width: 52px; }
 #garage-pop .gstats .bar { flex: 1; height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
 #garage-pop .gstats .fill { height: 100%; background: linear-gradient(90deg, #7b4bd6, #c49bff); transition: width .3s; }
-#chooser { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 30;
+#chooser { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 75;
   background: rgba(5,6,10,0.7); font-family: monospace; }
 #chooser .box { width: min(640px, 92vw); max-height: 80vh; overflow: auto; padding: 22px; border-radius: 14px;
   background: rgba(12,14,24,0.92); border: 1px solid rgba(255,255,255,0.08); color: #e8e2f5; }
@@ -357,7 +357,36 @@ export function mountTitle(actions, drawPreview, circuits, garage) {
   chooser.addEventListener('click', (e) => {
     if (e.target === chooser) closeChooser();
   });
-  q('[data-act=choose]').addEventListener('click', () => (chooser.style.display = 'flex'));
+  // Keyboard: arrows move the selection, Enter picks it, Esc closes. Only while the chooser is open; the capture listener
+  // runs first so the title's own keys (Enter starts the race) do not also fire.
+  let chooserSel = 0;
+  const highlightChooser = (i) => {
+    chooserSel = i;
+    thumbs[i].b.focus();
+  };
+  // Arrow moves play the same tick as the other selections (main.js listens for 'ui-tick').
+  const moveChooser = (i) => {
+    highlightChooser(i);
+    document.dispatchEvent(new Event('ui-tick'));
+  };
+  const openChooser = () => {
+    chooser.style.display = 'flex';
+    highlightChooser(Math.max(0, thumbIndex));
+  };
+  q('[data-act=choose]').addEventListener('click', openChooser);
+  window.addEventListener('keydown', (e) => {
+    if (chooser.style.display !== 'flex') return;
+    const n = thumbs.length;
+    let handled = true;
+    if (e.key === 'ArrowRight') moveChooser((chooserSel + 1) % n);
+    else if (e.key === 'ArrowLeft') moveChooser((chooserSel - 1 + n) % n);
+    else if (e.key === 'ArrowDown') moveChooser(Math.min(n - 1, chooserSel + 6));
+    else if (e.key === 'ArrowUp') moveChooser(Math.max(0, chooserSel - 6));
+    else if (e.key === 'Enter') { closeChooser(); actions.pick(chooserSel); }
+    else if (e.key === 'Escape') closeChooser();
+    else handled = false;
+    if (handled) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
 
   // Garage popup: three car buttons, the turning preview, and stat bars for the selected car.
   const garagePop = document.createElement('div');

@@ -27,6 +27,7 @@ const PIXEL_TIP_CSS = `
 #tip-overlay h1 { margin: 0; display: none; font-family: 'GP Pixel', monospace; font-weight: 400; font-size: 16px; line-height: 1.8; color: #ffd400;
   letter-spacing: 0; text-transform: uppercase; text-shadow: 0 0 6px rgba(255,212,0,0.7), 0 0 18px rgba(255,160,0,0.45), 3px 3px 0 rgba(0,0,0,0.6);
   animation: tip-blink 1.6s steps(1, end) infinite; }
+#tip-overlay .ingame-tag { font: 400 8px 'GP Pixel', monospace; letter-spacing: .2em; color: #b8aed0; text-align: center; margin-bottom: -6px; text-shadow: 0 0 6px rgba(0,0,0,0.9); }
 #tip-overlay h1 .key { display: inline-block; padding: 2px 10px; margin: 0 4px; border: 2px solid #ffffff; border-radius: 8px;
   background: rgba(5,6,10,0.6); color: #f4f6ff; text-shadow: none; font-family: monospace; font-weight: 700; letter-spacing: .08em; }
 #tip-overlay.tip h1 { display: block; }
@@ -39,15 +40,20 @@ const TIP_EVERY = 3.6; // s per tip
 
 /** The tip list: `haunted` tips appear only in haunted mode. */
 function tipsFor(haunted) {
+  // Every tip carries its tag: demo tips work on the title screen; "IN GAME:" tips need a race.
   const list = [
     ['PRESS C TO CHANGE CAMERA'],
-    ['PRESS Z TO LOCATE YOUR CAR'],
+    ['IN GAME: PRESS A TO SEE THE ENEMIES'],
     ['TIP: YOU CAN RACE 1V1 ONLINE'],
-    ['HOLD SPACE OR THE SCREEN TO ACCELERATE'],
-    ['PRESS A TO SEE THE ENEMIES'],
+    ['IN GAME: PRESS Z TO LOCATE YOUR CAR'],
+    ['IN GAME: USE X TO CHANGE LANE'],
+    ['IN GAME: HOLD SPACE OR THE SCREEN TO ACCELERATE'],
     ['TIP: VISIT THE GARAGE TO CHANGE YOUR CAR'],
   ];
-  if (haunted) list.splice(1, 0, ['PRESS SHIFT TO FEND OFF AMENITIES'], ['TIP: SHIFT GIVES 3 SHIELDS PER LAP'], ['THEY ARE WATCHING THE TRACK'], ['SOMETHING WAITS IN THE GRAVEYARD']);
+  if (haunted) {
+    list.splice(6, 0, ['IN GAME: PRESS SHIFT TO FEND OFF AMENITIES'], ['IN GAME: TIP: SHIFT GIVES 3 SHIELDS PER LAP']);
+    list.push(['THEY ARE WATCHING YOU'], ['SOMETHING WAITS IN THE GRAVEYARD']);
+  }
   return list;
 }
 
@@ -79,7 +85,12 @@ export function createTips(onTip = () => {}) {
   logo.alt = 'Cursed GP';
   logo.src = `${import.meta.env.BASE_URL}cursedGP_logo.png`;
   const h1 = document.createElement('h1');
-  el.append(logo, h1);
+  // The 'IN GAME' tag: a small line centred above the tip, so the tip itself stays readable.
+  const tag = document.createElement('div');
+  tag.className = 'ingame-tag';
+  tag.textContent = 'IN GAME';
+  tag.style.display = 'none';
+  el.append(logo, tag, h1);
   document.body.appendChild(el);
   const wideLogo = document.createElement('img'); // the logo over the circuit selector
   wideLogo.className = 'wide-logo';
@@ -133,9 +144,12 @@ export function createTips(onTip = () => {}) {
         const [text] = list[Math.max(0, index) % list.length];
         if (text !== lastText) {
           lastText = text;
-          // SHIFT is drawn as the on-screen Shift counter: a dark box with a white border.
-          if (/SHIFT/.test(text)) h1.innerHTML = text.replace('SHIFT', '<span class="key">SHIFT</span>');
-          else h1.textContent = text;
+          // The 'IN GAME:' prefix moves to a small tag above the tip. SHIFT is drawn as the on-screen Shift counter.
+          const ingame = text.startsWith('IN GAME: ');
+          tag.style.display = ingame ? 'block' : 'none';
+          const body = ingame ? text.slice('IN GAME: '.length) : text;
+          if (/SHIFT/.test(body)) h1.innerHTML = body.replace('SHIFT', '<span class="key">SHIFT</span>');
+          else h1.textContent = body;
           onTip(text); // the demo can act with the tip (the locate tip shows the car arrow)
         }
         const mode = 'tip';

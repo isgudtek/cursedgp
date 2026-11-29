@@ -1353,6 +1353,7 @@ export class Monsters {
     this.kaiju.eyeMat.emissiveIntensity = 0.8;
     this.kaiju.jaw.rotation.x = 0;
     this.foot.position.y = this.tableY + 0.1;
+    this.foot.visible = false; // the stone foot only shows during a stomp, not as a loose block on the track
     this.epiRing.material.opacity = 0;
     this.outRing.material.opacity = 0;
     this.shock.material.opacity = 0;
@@ -1700,6 +1701,7 @@ export class Monsters {
       K.plateMat.emissiveIntensity = 0.4 + 1.2 * (1 - k);
       if (this.phaseT >= RECOVER_TIME) {
         this.phase = 'idle';
+        this.foot.visible = false;
         this.timer = 8 + Math.random() * 4;
         this.phaseT = 0;
         this.kaiju.group.position.y = this.tableY;
@@ -2265,6 +2267,7 @@ export class Monsters {
   // ------------------------------------------------------------ starters (host decision or guest replay)
 
   _startCharge(ff) {
+    this.foot.visible = true; // the stone foot rises only for this stomp
     this.phase = 'charge';
     this.phaseT = ff;
     this.audio.kaijuCharge(true);

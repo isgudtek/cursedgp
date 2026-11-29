@@ -1415,6 +1415,7 @@ const unlock = () => {
 window.addEventListener('pointerdown', unlock);
 
 // Menu sounds: buttons click, arrows tick, circuit picks chime, START rises.
+document.addEventListener('ui-tick', () => audio.uiSound('tick')); // keyboard moves in the chooser
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('button');
   if (!b || !(b.closest('#title') || b.closest('#chooser') || b.closest('#results'))) return;
