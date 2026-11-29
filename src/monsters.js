@@ -64,7 +64,7 @@ const EVENT_KEEP = 4; // seconds of events resent in every snapshot, so a lost p
 
 const _p = new THREE.Vector3();
 
-/** A violet pac-man ghost with its eyes and the word KIRO on its body, drawn once (like the ghosts on the Kiroween banners). */
+/** A violet pac-man ghost with its eyes, drawn once (like the ghosts on the Kiroween banners). */
 let _ghostTex = null;
 function ghostTexture() {
   if (_ghostTex) return _ghostTex;
@@ -99,7 +99,6 @@ function ghostTexture() {
   g.fillStyle = '#ffffff';
   g.font = 'bold 15px monospace';
   g.textAlign = 'center';
-  g.fillText('KIRO', 64, 120);
   _ghostTex = new THREE.CanvasTexture(c);
   _ghostTex.colorSpace = THREE.SRGBColorSpace;
   return _ghostTex;

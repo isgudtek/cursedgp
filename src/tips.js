@@ -47,7 +47,7 @@ function tipsFor(haunted) {
     ['PRESS A TO SEE THE ENEMIES'],
     ['TIP: VISIT THE GARAGE TO CHANGE YOUR CAR'],
   ];
-  if (haunted) list.splice(1, 0, ['PRESS SHIFT TO FEND OFF AMENITIES'], ['TIP: SHIFT GIVES 3 SHIELDS PER LAP']);
+  if (haunted) list.splice(1, 0, ['PRESS SHIFT TO FEND OFF AMENITIES'], ['TIP: SHIFT GIVES 3 SHIELDS PER LAP'], ['THEY ARE WATCHING THE TRACK'], ['SOMETHING WAITS IN THE GRAVEYARD']);
   return list;
 }
 

@@ -244,6 +244,22 @@ Object.assign(laneBtn.style, { position: 'fixed', left: '12px', bottom: '104px',
 laneBtn.addEventListener('click', () => changeLaneNow());
 laneBtn.addEventListener('pointerup', (e) => e.stopPropagation());
 document.body.appendChild(laneBtn);
+// Hit flash: a dark red edge that fades in when a hazard hits your car, and out again in about a second. Visual only.
+const hitFlashEl = document.createElement('div');
+hitFlashEl.id = 'hit-flash';
+Object.assign(hitFlashEl.style, { position: 'fixed', inset: '0', zIndex: '7', pointerEvents: 'none', opacity: '0',
+  background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(140,8,14,0.85) 100%)', transition: 'opacity .15s ease-out' });
+document.body.appendChild(hitFlashEl);
+let hitFlashTimer = 0;
+function hitFlash() {
+  hitFlashEl.style.transition = 'opacity .08s ease-out';
+  hitFlashEl.style.opacity = '1';
+  clearTimeout(hitFlashTimer);
+  hitFlashTimer = setTimeout(() => {
+    hitFlashEl.style.transition = 'opacity .9s ease-in';
+    hitFlashEl.style.opacity = '0';
+  }, 160);
+}
 // Amenity notes: the arcade text on top of the screen (no box), when a hazard affects your car.
 const amenityEl = document.createElement('div');
 amenityEl.id = 'amenity-note';
@@ -258,7 +274,7 @@ function amenityNote(text) {
   amenityTimer = setTimeout(() => { amenityEl.style.display = 'none'; }, 1800);
 }
 hazards.onGhostHit = (car) => { if (car === player) amenityNote('GHOST! SLOWED'); }; // a ghost catches your car: say so
-hazards.onAmenity = (kind, car) => { if (car === player) amenityNote(kind); }; // any other hazard that hits your car
+hazards.onAmenity = (kind, car) => { if (car === player) { amenityNote(kind); hitFlash(); } }; // any other hazard that hits your car
 hazards.setVisible(true); // haunted is the default: the monsters are on from the start
 
 // ---------------------------------------------------------------- circuit tiles (drawn for the title screen)
