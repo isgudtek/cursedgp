@@ -11,7 +11,7 @@ const SHOW_S = 1.1; // seconds the connector is shown
 const BLINK_S = 0.12; // half period of the blink
 const LENGTH_M = 0.18; // metres of track the S covers
 const SEGMENTS = 20;
-const LIFT = 0.004; // above the deck surface, so it never z-fights the track
+const LIFT = 0.0015; // just above the deck, so it lies on the track and never z-fights it
 
 const GROOVE = 0x111216;
 const RAIL = 0xd9dde4;
@@ -50,8 +50,8 @@ export class LaneConnector {
     this.root.visible = false;
     this.root.frustumCulled = false;
     scene.add(this.root);
-    const matGroove = new THREE.MeshBasicMaterial({ color: GROOVE, depthTest: false, depthWrite: false, transparent: true });
-    const matRail = new THREE.MeshBasicMaterial({ color: RAIL, depthTest: false, depthWrite: false, transparent: true });
+    const matGroove = new THREE.MeshBasicMaterial({ color: GROOVE, depthTest: true, depthWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const matRail = new THREE.MeshBasicMaterial({ color: RAIL, depthTest: true, depthWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     matGroove.side = matRail.side = THREE.DoubleSide;
     this.groove = new THREE.Mesh(new THREE.BufferGeometry(), matGroove);
     this.railL = new THREE.Mesh(new THREE.BufferGeometry(), matRail);

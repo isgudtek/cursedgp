@@ -30,7 +30,7 @@ const AMENITIES = [
 ];
 
 const CSS = `
-#amenities { position: fixed; inset: 0; z-index: 45; display: none; flex-direction: column; align-items: center; padding: 28px 16px;
+#amenities { position: fixed; inset: 0; z-index: 70; display: none; flex-direction: column; align-items: center; padding: 28px 16px;
   background: rgba(5, 6, 10, 0.88); overflow-y: auto; font-family: monospace; color: #e8e2f5; }
 #amenities.on { display: flex; }
 #amenities h2 { margin: 0 0 16px; font: 700 18px monospace; letter-spacing: .25em; color: #ffd400; }
