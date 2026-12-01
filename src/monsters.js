@@ -24,6 +24,10 @@ import { LANE_OFFSETS, SLOT_HALF, RAIL_W } from './track.js';
  */
 
 const UP = new THREE.Vector3(0, 1, 0);
+// Amenities switched off for now: they were hard to read. Set to true to bring one back.
+const AMENITY_ON = { gargoyle: false, claws: false, portal: false };
+const BEAM_HIT = 0.05; // m: how close to the UFO's beam centre a car must be to be lifted
+const BEAM_LIFT_S = 0.5; // s a car is held up in the beam
 const KAIJU_CHARGE = 1.8;
 const KAIJU_SCALE = 0.4; // half the previous size (0.8; the original was 1.6)
 const KAIJU_SIDE = 0.085; // m from the centreline: its head still leans over the track (half the size, half the offset)
@@ -646,11 +650,13 @@ export class Monsters {
     this.phantom = buildPhantom();
 
     this.gargoyle = buildGargoyle();
+    this.gargoyle.group.visible = AMENITY_ON.gargoyle;
     this.orb = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 10), glowM(0x66ffcc, 2));
     this.orb.visible = false;
     this.landRing = ringMesh(0.09, 0x66ffcc);
 
     this.claws = [buildClaw(), buildClaw()];
+    for (const c of this.claws) c.group.visible = AMENITY_ON.claws;
     this.bats = buildBats();
     // Haunted ground: a grass carpet under the whole track (rebuilt to fit each circuit).
     this.grassMat = new THREE.MeshStandardMaterial({ map: grassTexture(), roughness: 1, metalness: 0, color: 0xc4d0e6, side: THREE.DoubleSide });
@@ -848,7 +854,7 @@ export class Monsters {
     this.portals.forEach((p, k) => {
       p.used = k < chosen.length;
       p.u = chosen[k] ?? 0;
-      p.group.visible = p.used;
+      p.group.visible = p.used && AMENITY_ON.portal;
     });
 
     const frame = (u) => {
@@ -1570,10 +1576,10 @@ export class Monsters {
     this._pumpkins(dt, cars);
     this._skeletons(dt, cars);
     this._phantom(dt, cars);
-    this._gargoyle(dt, cars);
-    this._claws(dt, cars);
+    if (AMENITY_ON.gargoyle) this._gargoyle(dt, cars);
+    if (AMENITY_ON.claws) this._claws(dt, cars);
     this._bats(dt, cars);
-    this._portal(dt, cars);
+    if (AMENITY_ON.portal) this._portal(dt, cars);
     return shake;
   }
 
@@ -2034,19 +2040,25 @@ export class Monsters {
     P.position.x = this.beamCentre.x + 0.2 * Math.sin(th);
     P.position.z = this.beamCentre.z + 0.14 * Math.sin(th) * Math.cos(th);
     P.position.y = this.tableY + 0.5;
-    this.beamOn = true;
+    // The beam retracts: on for 5 s, off for 5 s, so a car has a clear window to pass under it.
+    const on = this.phantomT % 10 < 5;
+    this.beamOn = on;
+    this.phantom.beam.visible = on;
     let warble = 0;
     for (const c of cars) {
       if (!c.mesh.visible || c.state !== 'running') continue;
       const dy = P.position.y - c.position.y;
-      const r = 0.02 + (0.12 - 0.02) * Math.max(0, Math.min(1, dy / 0.5));
       const dist = Math.hypot(c.position.x - P.position.x, c.position.z - P.position.z);
-      if (dy > 0 && dist < r) {
-        const strength = 1 - dist / r;
-        if (!this._shielded(c)) {
-          c.lift = Math.max(c.lift, 0.014 * strength);
-          c.hazardGrip = Math.min(c.hazardGrip, 0.5);
-        }
+      // The beam lifts a car for half a second, then lets it go (no derail). A Shift shield blocks the lift.
+      const inside = on && dy > 0 && dist < BEAM_HIT;
+      if (inside && !c._inBeam) {
+        c._inBeam = true;
+        c.beamHold = BEAM_LIFT_S;
+      }
+      if (!inside) c._inBeam = false;
+      if (c.beamHold > 0) {
+        c.beamHold -= dt;
+        if (!this._shielded(c)) c.lift = Math.max(c.lift, 0.014);
         if (c.isPlayerCar) warble = 1;
       }
     }

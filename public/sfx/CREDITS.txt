@@ -9,3 +9,12 @@ dark-laugh-short.mp3 | derived from Freesound #350679 "Deep Evil Laugh" by DRFX 
 clock-tower-bell.mp3 | Freesound #633208 "Old Church Bell (no noise)" by igroglaz | CC0 | https://freesound.org/people/igroglaz/sounds/633208/
 wolf-*.mp3 | processed: lowpass 1100 Hz to sound distant | derived from the CC0 sources listed above
 car-horn-win.mp3 | Freesound #170243 "Car Horn.wav" by BeatsbyCasper | CC0 | https://freesound.org/people/BeatsbyCasper/sounds/170243/
+firework-pop.mp3 | Freesound #336005 "Sharp Explosion 2 (of 5)" by Rudmer_Rotteveel | CC0 | https://freesound.org/people/Rudmer_Rotteveel/sounds/336005/
+creepy-drone.mp3 | Freesound #628037 "unnerving and seemingly threatening drone" by ExcelRandom2 | CC0 | https://freesound.org/people/ExcelRandom2/sounds/628037/
+creepy-drone.mp3 (CC0, Freesound #628037 "unnerving and seemingly threatening drone" by ExcelRandom2): used unchanged, played once at the finish. firework-pop.mp3 (CC0, Freesound #336005 "Sharp Explosion 2" by Rudmer_Rotteveel): used unchanged for the finish bursts.
+firework-bang.mp3 | Freesound #840510 "Loud Firewords Bang Cut Off" by qubodup | CC0 | https://freesound.org/people/qubodup/sounds/840510/
+firework-bang.mp3 (CC0, Freesound #840510 "Loud Firewords Bang Cut Off" by qubodup): used unchanged for the finish bursts.
+firework-bang.mp3: trimmed to 0.6 s, low-passed at 1600 Hz and faded to remove the whistle tail from the source clip
+firework-bang-b.mp3 | Freesound #435692 "bbang" by SamsterBirdies | CC0 | https://freesound.org/people/SamsterBirdies/sounds/435692/
+firework-bang.mp3 now from Freesound #435692 "bbang" by SamsterBirdies (CC0), trimmed to 0.7 s with a fade-out; replaces the earlier clip that carried a whistle tail
+firework-pop-short.mp3: the first 0.14 s of firework-bang.mp3 (CC0, Freesound #435692 bbang by SamsterBirdies), used for the rapid crackle of each burst

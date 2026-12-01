@@ -66,6 +66,28 @@ export class Sparks {
     }
   }
 
+  /** A firework burst: `count` bright sparks from `p`, each in one of the `palette` colours, rising then falling. */
+  burst(p, count, power, palette, lifeScale = 1) {
+    for (let n = 0; n < count; n++) {
+      const i = this.next;
+      this.next = (this.next + 1) % MAX;
+      this.pos[i * 3] = p.x;
+      this.pos[i * 3 + 1] = p.y;
+      this.pos[i * 3 + 2] = p.z;
+      const a = Math.random() * Math.PI * 2;
+      const spd = (0.4 + Math.random() * 0.6) * power;
+      this.vel[i * 3] = Math.cos(a) * spd * 0.5;
+      this.vel[i * 3 + 1] = (0.8 + Math.random() * 0.8) * power;
+      this.vel[i * 3 + 2] = Math.sin(a) * spd * 0.5;
+      this.life[i] = (0.6 + Math.random() * 0.4) * lifeScale; // a longer-lived show when lifeScale > 1
+      const c = palette[Math.floor(Math.random() * palette.length)];
+      this.col[i * 3] = c[0];
+      this.col[i * 3 + 1] = c[1];
+      this.col[i * 3 + 2] = c[2];
+    }
+    this.points.geometry.attributes.color.needsUpdate = true;
+  }
+
   update(dt) {
     for (let i = 0; i < MAX; i++) {
       if (this.life[i] <= 0) continue;

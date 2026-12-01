@@ -32,6 +32,18 @@ It is a classic slot-car racing game, with a lot of choices:
 
 You can change the camera (TV cameras, chase, overview or free). On a phone you can race with one thumb on the throttle and the other on the view. In haunted mode, **Shift** fends off the hazards for a moment.
 
+**The garage.** Choose your car from many models. Each one shows its top speed, acceleration and corner grip, and turns on a preview, so you can pick a steady handler or a fast one before you race.
+
+# Controls in a race
+
+- **Space:** hold to accelerate
+- **Shift:** shield from hazards (haunted)
+- **X:** change lane (experimental)
+- **C:** cycle camera views
+- **Z:** find your car
+- **M:** sound on or off
+- **Esc:** back to title
+
 # How we built it
 
 - **JavaScript and Three.js** for the whole game: the 3D scene, the track geometry built from one curve, the physics, the AI, the menus and the mobile controls.

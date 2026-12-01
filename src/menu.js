@@ -127,19 +127,7 @@ const STYLE = `
 #title button:hover { border-color: rgba(190,140,255,0.6); }
 #title button.on { background: rgba(92,46,160,0.6); border-color: #b48cff; color: #fff; }
 #title button:disabled { opacity: .4; cursor: default; }
-/* HAUNTED: black with a glowing yellow label and slime drips, spookier than the other chips. */
-#title button[data-act=haunted] { position: relative; overflow: visible; background: #050505; border: 1px solid #3a3200; color: #ffd400;
-  font-family: Georgia, 'Times New Roman', serif; font-style: italic; letter-spacing: .1em;
-  text-shadow: 0 0 6px rgba(255,212,0,0.55), 0 1px 0 #000; box-shadow: inset 0 0 10px rgba(255,212,0,0.08); }
-#title button[data-act=haunted]:hover { border-color: #ffd400; }
-#title button[data-act=haunted].on { background: #000; border-color: #ffd400; color: #ffe95c;
-  box-shadow: 0 0 14px rgba(255,212,0,0.35), inset 0 0 12px rgba(255,212,0,0.18); animation: haunt-flicker 3.2s infinite steps(1); }
-#title button[data-act=haunted]::after { content: ''; position: absolute; left: 14%; right: 14%; top: 100%; height: 7px; pointer-events: none;
-  background: radial-gradient(circle at 12% 0, #ffd400 0 2px, transparent 2.5px), radial-gradient(circle at 47% 0, #ffd400 0 1.5px, transparent 2px),
-  radial-gradient(circle at 80% 0, #ffd400 0 2.5px, transparent 3px); opacity: .7; }
-#title button[data-act=haunted]:not(.on)::after { opacity: .25; }
-@keyframes haunt-flicker { 0%, 100% { opacity: 1; } 41% { opacity: .55; } 43% { opacity: 1; } 77% { opacity: .75; } 78% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #title button[data-act=haunted].on { animation: none; } }
+
 #title .circuit { display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; gap: 6px; }
 #title .circuit .arrow { height: 54px; padding: 0; font-size: 13px; }
 #title .pv { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; line-height: 1.2; }
@@ -170,6 +158,11 @@ const STYLE = `
 #title .rules-row .laps-seg button { font-size: 10px; padding: 5px 4px; min-width: 26px; line-height: 1.1; }
 #title .rules-row .laps-seg small { font-size: 7px; letter-spacing: 0; }
 #title .rules-row .mini { font: 700 10px monospace; padding: 5px 0; min-width: 28px; min-height: 28px; border-radius: 6px; flex: 0 0 auto; }
+/* The RULES row fills the same width as the rows above it: the laps take the room, the small buttons share the rest. */
+#title .rules-row { width: 100%; }
+#title .rules-row .laps-seg { flex: 3 1 0; width: auto; }
+#title .rules-row .mini { flex: 1 1 0; min-width: 0; }
+#title .rules-row [data-act=garage]::before { content: '\\1F697 '; }
 #title .start { font-size: 14px; padding: 12px; letter-spacing: .14em; background: linear-gradient(180deg,#5c2ea0,#3d1d6e); border-color: #b48cff; color: #fff; }
 #title .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 #title .foot button { padding: 5px 9px; min-height: 0; font-size: 10px; color: #8f86a8; }
@@ -480,7 +473,7 @@ export function mountTitle(actions, drawPreview, circuits, garage) {
       q('[data-act=sound]').textContent = s.muted ? 'SOUND OFF' : 'SOUND ON';
       q('[data-act=quality]').textContent = (s.quality || 'medium')[0].toUpperCase();
       const h = q('[data-act=haunted]');
-      h.textContent = s.haunted ? 'H' : 'V';
+      h.textContent = s.haunted ? '\u{1F6AB}' : 'V'; // haunted shows the forbidden sign: it is the switch that turns the night off
       h.classList.toggle('on', !!s.haunted);
       const chosen = garage.models.find((m) => m.key === s.playerModel);
       q('[data-act=garage]').textContent = 'GARAGE';

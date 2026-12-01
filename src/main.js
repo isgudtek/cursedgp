@@ -845,10 +845,42 @@ function toast(msg) {
  * The race is over: let the cars brake for a moment, replay the winner's last lap from the cockpit,
  * then show the results. `winnerIndex` is 0 for the host's car (player) and 1 for the guest's car (rival).
  */
+// Finish fireworks: a 4-second corridor of 16 bursts along the track just past the line, one every 0.25 s, on their own
+// larger-particle layer so they read on screen.
+const FIREWORK_COLOURS = [[1, 0.8, 0.1], [1, 0.15, 0.15], [1, 0.2, 0.8], [0.25, 0.6, 1], [1, 0.5, 0.1], [1, 1, 1]];
+const fireSparks = new Sparks(scene);
+fireSparks.points.material.size = 0.02;
+// Each burst is a rapid run of 3 or 4 small pops, a few tens of milliseconds apart.
+function crackle() {
+  const n = 3 + Math.floor(Math.random() * 2);
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    setTimeout(() => audio.playClip('firework-pop-short.mp3', 0.45), t);
+    t += 35 + Math.random() * 70;
+  }
+}
+function fireworks() {
+  const at = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  let when = 0;
+  for (let k = 0; k < 16; k++) { // 16 bursts at random gaps, like crackers: about 4 seconds in all
+    when += 60 + Math.random() * 380; // ms between bursts
+    setTimeout(() => {
+      if (race.state !== 'FINISHED') return;
+      track.frameAt(0.004 + k * 0.005, 0, at, q); // along the stretch the winner drives on after the line
+      at.x += (Math.random() - 0.5) * 0.03;
+      at.y += 0.06 + Math.random() * 0.05;
+      fireSparks.burst(at, 14, 1.1, FIREWORK_COLOURS, 2); // each burst lives twice as long
+      crackle(); // a rapid run of small pops, like a cracker: ta-tat-ta-ta-t-a-at
+    }, when);
+  }
+}
 function finishRace(result, winnerIndex) {
   pendingResult = { result, winnerIndex };
   replayWait = REPLAY_DELAY;
   audio.playClip('crowd-cheer.mp3', 0.8); // the crowd cheers as the chequered flag falls
+  if (camMode !== 'tv') setCamMode('tv', false); // at the end of the race the view goes to the TV cameras
+  fireworks(); // a two-second corridor of bursts along the track just past the line, with a creepy drone under it
   if (winnerIndex === (online.role === 'guest' ? 1 : 0)) audio.playClip('car-horn-win.mp3', 0.9); // your win: a horn
   audio.startMusicAt(20); // the soundtrack comes in from second 20 and plays on through the replay
 }
@@ -1637,6 +1669,7 @@ renderer.setAnimationLoop(() => {
     }
   }
   sparks.update(dt);
+  fireSparks.update(dt);
   if (!atmos.haunted) atmos.setHaunted(true); // the dark scenery (sky, storm, grass, graveyards) is the look of every mode
   if (atmos.day !== race.haunted) atmos.setDay(race.haunted); // haunted: the colder day palette, still dark; vanilla: the night palette
   audio.setMusicTheme(race.haunted); // the spooky soundtrack whenever haunted mode is selected
