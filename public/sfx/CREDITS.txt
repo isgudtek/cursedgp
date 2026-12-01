@@ -18,3 +18,4 @@ firework-bang.mp3: trimmed to 0.6 s, low-passed at 1600 Hz and faded to remove t
 firework-bang-b.mp3 | Freesound #435692 "bbang" by SamsterBirdies | CC0 | https://freesound.org/people/SamsterBirdies/sounds/435692/
 firework-bang.mp3 now from Freesound #435692 "bbang" by SamsterBirdies (CC0), trimmed to 0.7 s with a fade-out; replaces the earlier clip that carried a whistle tail
 firework-pop-short.mp3: the first 0.14 s of firework-bang.mp3 (CC0, Freesound #435692 bbang by SamsterBirdies), used for the rapid crackle of each burst
+firework-bang.mp3 and firework-pop-short.mp3: shortened by 40% (the bang to 0.42 s, the crackle pop to 0.084 s), same clips as before

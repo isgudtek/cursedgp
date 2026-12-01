@@ -241,7 +241,7 @@ laneBtn.setAttribute('aria-label', 'Change lane');
 Object.assign(laneBtn.style, { position: 'fixed', left: '12px', bottom: '104px', zIndex: '8', width: '44px', height: '44px',
   borderRadius: '50%', font: '700 16px monospace', color: '#e8e2f5', background: 'rgba(20,22,34,0.85)',
   border: '1px solid rgba(190,140,255,0.55)', cursor: 'pointer', display: 'none' });
-laneBtn.addEventListener('click', () => changeLaneNow());
+pressButton(laneBtn, () => changeLaneNow());
 laneBtn.addEventListener('pointerup', (e) => e.stopPropagation());
 document.body.appendChild(laneBtn);
 // Hit flash: a dark red edge that fades in when a hazard hits your car, and out again in about a second. Visual only.
@@ -847,6 +847,7 @@ function toast(msg) {
  */
 // Finish fireworks: a 4-second corridor of 16 bursts along the track just past the line, one every 0.25 s, on their own
 // larger-particle layer so they read on screen.
+let replayShowDone = false; // the fireworks fire once per replay
 const FIREWORK_COLOURS = [[1, 0.8, 0.1], [1, 0.15, 0.15], [1, 0.2, 0.8], [0.25, 0.6, 1], [1, 0.5, 0.1], [1, 1, 1]];
 const fireSparks = new Sparks(scene);
 fireSparks.points.material.size = 0.02;
@@ -863,7 +864,7 @@ function fireworks() {
   const at = new THREE.Vector3();
   const q = new THREE.Quaternion();
   let when = 0;
-  for (let k = 0; k < 16; k++) { // 16 bursts at random gaps, like crackers: about 4 seconds in all
+  for (let k = 0; k < 8; k++) { // 8 bursts at random gaps, like crackers (half the earlier 16)
     when += 60 + Math.random() * 380; // ms between bursts
     setTimeout(() => {
       if (race.state !== 'FINISHED') return;
@@ -880,7 +881,6 @@ function finishRace(result, winnerIndex) {
   replayWait = REPLAY_DELAY;
   audio.playClip('crowd-cheer.mp3', 0.8); // the crowd cheers as the chequered flag falls
   if (camMode !== 'tv') setCamMode('tv', false); // at the end of the race the view goes to the TV cameras
-  fireworks(); // a two-second corridor of bursts along the track just past the line, with a creepy drone under it
   if (winnerIndex === (online.role === 'guest' ? 1 : 0)) audio.playClip('car-horn-win.mp3', 0.9); // your win: a horn
   audio.startMusicAt(20); // the soundtrack comes in from second 20 and plays on through the replay
 }
@@ -1248,16 +1248,17 @@ canvas.addEventListener('pointermove', (e) => {
     view.lastY = e.clientY;
     return;
   }
-  if (input.pointerHeld && !(e.buttons & 1)) input.setPointerHeld(false); // left button released
-  if (input.pointerHeld && touches.size < 2) {
-    input.setPointerHeld(true, throttleAt(e.clientY));
+  if (input.pointerHeld && e.pointerType === 'mouse' && !(e.buttons & 1)) input.setPointerHeld(false); // left button released
+  if (input.pointerHeld && touches.size < 2 && e.pointerId === input.throttlePointer) {
+    input.setPointerHeld(true, throttleAt(e.clientY), e.pointerId);
     return;
   }
 });
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || phase !== 'race') return; // setup: the left drag orbits; the menu has no car to drive
   if (touches.size >= 2) return; // the second finger is a camera gesture
-  input.setPointerHeld(true, throttleAt(e.clientY));
+  input.setPointerHeld(true, throttleAt(e.clientY), e.pointerId);
+
 });
 
 /**
@@ -1269,6 +1270,27 @@ const THR_HIGH = 0.7;
 function throttleAt(clientY) {
   const up = (window.innerHeight - clientY) / window.innerHeight;
   return Math.min(1, Math.max(0, (up - THR_LOW) / (THR_HIGH - THR_LOW)));
+}
+
+/**
+ * A tap on a control button acts on the press (pointerdown), not on the click that follows. A click with no press first
+ * (keyboard, assistive tech) still runs the action once.
+ */
+function pressButton(el, action) {
+  let pressSeen = false;
+  let timer = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); // no text selection or focus ring on a press
+    pressSeen = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => { pressSeen = false; }, 400);
+    action();
+  });
+  el.addEventListener('click', () => {
+    if (pressSeen) { pressSeen = false; clearTimeout(timer); return; }
+    action();
+  });
 }
 
 // Trigger gauge: a vertical bar filled to the throttle, green, then amber and red as your car nears its grip limit.
@@ -1285,6 +1307,13 @@ const triggerMark = document.createElement('div'); // the grip limit tint at the
 Object.assign(triggerMark.style, { position: 'absolute', left: '0', right: '0', top: '0', height: '100%', pointerEvents: 'none' });
 trigger.append(triggerFill, triggerMark);
 document.body.appendChild(trigger);
+// Race controls on a phone: a press must not select text, call out a menu or flash the tap highlight. Touch stays with
+// our handlers (touch-action none), so a finger on a button never scrolls or zooms the page.
+const raceCtlStyle = document.createElement('style');
+raceCtlStyle.textContent = `
+#trigger, #camflip, #locate, #lane-btn, #shield-hud {
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }`;
+document.head.appendChild(raceCtlStyle);
 // Phones: a round camera button just above the gauge, under the same thumb. One tap = the C key (next camera).
 const camFlip = document.createElement('button');
 camFlip.id = 'camflip';
@@ -1295,9 +1324,9 @@ camFlip.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden
 Object.assign(camFlip.style, {
   position: 'fixed', top: 'calc(27vh - 60px)', width: '48px', height: '48px', borderRadius: '50%', display: 'none', placeItems: 'center',
   padding: '0', cursor: 'pointer', zIndex: '9', color: '#e8e2f5', background: 'rgba(12,14,24,0.72)', border: '1px solid rgba(190,140,255,0.45)',
-  backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 16px rgba(0,0,0,0.35)', touchAction: 'manipulation',
+  backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 16px rgba(0,0,0,0.35)', touchAction: 'none',
 });
-camFlip.addEventListener('click', () => {
+pressButton(camFlip, () => {
   if (phase === 'race' || phase === 'setup') cycleCam();
 });
 // A tap here must not count as letting go of the throttle (the gauge listens for pointer-up on the window).
@@ -1332,7 +1361,7 @@ locBtn.id = 'locate';
 locBtn.title = 'Find your car (Z)';
 locBtn.setAttribute('aria-label', 'Find your car');
 locBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15l-5-6h3V4h4v5h3z" fill="#ffd400" stroke="#ffd400" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="12" cy="19" rx="6" ry="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-locBtn.addEventListener('click', () => {
+pressButton(locBtn, () => {
   if (phase === 'race') locateCar();
 });
 locBtn.addEventListener('pointerup', (e) => e.stopPropagation()); // a tap must not release the throttle
@@ -1369,8 +1398,8 @@ function placeChrome() {
     const H = window.innerHeight;
     const tTop = Math.max((hb.height > 0 ? hb.bottom : 0) + 12, 0.2 * H);
     Object.assign(trigger.style, { top: `${Math.round(tTop)}px`, height: `${Math.round(Math.max(120, H - tTop - 90))}px` });
-    Object.assign(camFlip.style, { top: 'auto', bottom: '98px', left: '12px', right: 'auto' });
-    Object.assign(locBtn.style, { top: 'auto', bottom: '154px', left: '12px', right: 'auto' });
+    Object.assign(camFlip.style, { top: 'auto', bottom: '156px', left: '12px', right: 'auto' });
+    Object.assign(locBtn.style, { top: 'auto', bottom: '212px', left: '12px', right: 'auto' });
   } else {
     Object.assign(trigger.style, { top: '27vh', height: '46vh' });
   }
@@ -1517,6 +1546,9 @@ function startReplayNow() {
   const meIndex = online.role === 'guest' ? 1 : 0;
   const who = race.mode === MODE.TT || winnerIndex === meIndex ? 'YOU' : race.rivalName;
   if (replay.start(recorder, winnerIndex)) {
+    replay.track = track; // the replay is shown from a trackside TV camera that follows the winner
+    replay.tvReplay = true;
+    replayShowDone = false;
     tween = null;
     spectator.cancel();
     audio.setMusic(true); // the soundtrack plays over the replay
@@ -1746,9 +1778,8 @@ renderer.setAnimationLoop(() => {
   shieldHud.style.display = shieldOn ? 'block' : 'none';
   // Phones: the two round buttons sit just above the FPS readout, or above the SHIFT counter in a haunted race.
   if (compactQ.matches) {
-    const low = shieldOn ? 98 : 26;
-    camFlip.style.bottom = `${low}px`;
-    locBtn.style.bottom = `${low + 56}px`;
+    camFlip.style.bottom = '156px'; // above the X button (104 to 148 px) in both modes, so nothing overlaps
+    locBtn.style.bottom = '212px';
   }
   if (shieldOn) {
     const pips = [0, 1, 2].map((i) => (i < player.shieldCharges ? '\u25c6' : '\u25c7')).join(' ');
@@ -1813,6 +1844,10 @@ renderer.setAnimationLoop(() => {
   // The replay poses the cars and the camera last, so nothing above can override it.
   if (replay.active) {
     const r = replay.update(dt, [player, rival], rig);
+    if (replay.active && !replayShowDone && replay.progress >= 0.9) { // the fireworks go off as the replay reaches the line
+      replayShowDone = true;
+      fireworks();
+    }
     replayUi.update(replay.progress, r.speed);
     if (r.done) stopReplay(true);
   }

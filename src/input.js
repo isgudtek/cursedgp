@@ -8,6 +8,7 @@ export class Input {
     this.keyHeld = false;
     this.pointerHeld = false;
     this.pointerValue = null; // null = full throttle; otherwise the drag position (0..1)
+    this.throttlePointer = null; // pointerId that owns the throttle; null = any pointer releases it
     this.keyThrottle = 0;
     this.padPrev = { start: false, reset: false, sound: false };
     this.resetQueued = false;
@@ -27,16 +28,30 @@ export class Input {
     window.addEventListener('blur', () => {
       this.keyHeld = false;
       this.pointerHeld = false;
+      this.throttlePointer = null;
     });
-    window.addEventListener('pointerup', () => (this.pointerHeld = false));
+    // Only the finger (or mouse) that owns the throttle releases it. Another finger lifting, a tap on a button or a tap
+    // on the track, leaves the throttle alone. Capture phase: a button that stops propagation cannot hide the release.
+    const release = (e) => {
+      if (this.throttlePointer === null || e.pointerId === this.throttlePointer) {
+        this.pointerHeld = false;
+        this.throttlePointer = null;
+      }
+    };
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', release, true);
 
     this.state = { throttle: 0, resetRequested: false, circuitIndex: -1, padStart: false, padSound: false };
   }
 
-  /** Mouse throttle, driven by main.js so that clicks on buttons do not also accelerate the car. */
-  setPointerHeld(held, value = null) {
+  /**
+   * Mouse or touch throttle, driven by main.js so that clicks on buttons do not also accelerate the car.
+   * `pointerId` is the pointer that owns the throttle; only its pointerup or pointercancel releases it.
+   */
+  setPointerHeld(held, value = null, pointerId = null) {
     this.pointerHeld = held;
     this.pointerValue = held ? value : null;
+    this.throttlePointer = held ? pointerId : null;
   }
 
   update(dt) {

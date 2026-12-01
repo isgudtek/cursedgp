@@ -152,6 +152,16 @@ export class ReplayPlayer {
     this.camera.position.copy(car.camPoint(_eye.set(...REPLAY_FOLLOW_EYE))); // the camera frame: not turned by the drift
     car.camPoint(_at.set(...REPLAY_FOLLOW_LOOK));
     this.camera.lookAt(_at);
+    // The whole replay is shown from a trackside TV camera: a little ahead of the car, a little above the deck, looking back
+    // at the car as it comes past.
+    if (this.tvReplay && this.track) {
+      const hit = this.track.nearestU(car.mesh.position, car.lane);
+      this.track.frameAt((hit.u + 0.05) % 1, 0.16, this.camera.position, _qa);
+      this.camera.position.y += 0.1;
+      _at.copy(car.mesh.position);
+      _at.y += 0.01;
+      this.camera.lookAt(_at);
+    }
     return { done: this.t >= this.win.t1, speed };
   }
 }
